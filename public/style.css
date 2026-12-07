@@ -1,11 +1,11 @@
 :root{
   --bg1:#0b1020;--bg2:#1a1245;--txt:#f3f5ff;--mut:rgba(243,245,255,.62);
   --glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.14);--line:rgba(255,255,255,.2);
-  --acc:linear-gradient(135deg,#22d3a5,#6d5dfc);--acc1:#22d3a5;--acc2:#6d5dfc;
+  color-scheme:dark;--acc:linear-gradient(135deg,#22d3a5,#6d5dfc);--acc1:#22d3a5;--acc2:#6d5dfc;
 }
-@media (prefers-color-scheme:light){
-  :root{--bg1:#e9f0ff;--bg2:#f4e9ff;--txt:#171a2e;--mut:rgba(23,26,46,.6);--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.8);--line:rgba(255,255,255,.9)}
-}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg1:#e9f0ff;--bg2:#f4e9ff;--txt:#171a2e;--mut:rgba(23,26,46,.62);--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.8);--line:rgba(255,255,255,.9);color-scheme:light}}
+:root[data-theme=light]{--bg1:#e9f0ff;--bg2:#f4e9ff;--txt:#171a2e;--mut:rgba(23,26,46,.62);--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.8);--line:rgba(255,255,255,.9);color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Arabic",Tahoma,sans-serif;color:var(--txt);background:linear-gradient(160deg,var(--bg1),var(--bg2));overflow:hidden}
@@ -23,7 +23,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .logo{width:42px;height:42px;border-radius:14px;background:var(--acc);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;box-shadow:0 4px 16px rgba(109,93,252,.5)}
 h1{margin:0;font-size:20px;line-height:1.1}
 small{color:var(--mut);font-size:12px}
-.icon-btn{background:var(--glass2);border:1px solid var(--line);color:var(--txt);width:40px;height:40px;border-radius:14px;font-size:17px;cursor:pointer}
+.icon-btn{background:var(--glass2);border:1px solid var(--line);color:var(--txt);width:44px;height:44px;border-radius:14px;font-size:17px;cursor:pointer}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
 #msgs{flex:1;overflow-y:auto;padding:6px 4px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
 #msgs::-webkit-scrollbar{display:none}
@@ -63,3 +63,9 @@ textarea::placeholder,input::placeholder{color:var(--mut)}
 .tabbar button.active{background:var(--glass2);color:var(--txt);font-weight:700;box-shadow:inset 0 0 0 1px var(--line)}
 #install{position:fixed;z-index:5;bottom:calc(86px + env(safe-area-inset-bottom));inset-inline:16px;max-width:520px;margin:0 auto;border-radius:20px;padding:10px 12px;display:flex;align-items:center;gap:10px}
 #install span{flex:1;font-size:14px}
+
+.hbtns{display:flex;gap:8px}
+:focus-visible{outline:2px solid var(--acc1);outline-offset:2px}
+#chips button,.cp,.tabbar button{min-height:44px}
+.cp{min-width:44px;text-align:start}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
