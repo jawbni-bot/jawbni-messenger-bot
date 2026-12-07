@@ -118,7 +118,7 @@
       typing.remove();
       if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
       else {
-        mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply);
+        mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply); speak(j.reply);
         const got = remember(j.memory_add);
         if (got.length) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'حفظت فالذاكرة: ' + got.join(' · '); msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
         convs = [mine, ...convs.filter((c) => c !== mine)];
@@ -170,6 +170,46 @@
   function openDrawer() { renderDrawer(); drawer.hidden = false; }
   function closeDrawer() { drawer.hidden = true; }
   $('menu').onclick = openDrawer; $('dclose').onclick = closeDrawer; $('dbg').onclick = closeDrawer;
+
+  // ===== voice: mic input + spoken replies (browser Web Speech API, on-device, no server cost) =====
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const synth = window.speechSynthesis;
+  let ttsOn = localStorage.getItem('jawbni-tts') === '1', rec = null, recOn = false;
+  function arVoice() { const vs = synth ? synth.getVoices() : []; return vs.find((v) => /^ar[-_]MA/i.test(v.lang)) || vs.find((v) => /^ar/i.test(v.lang)) || null; }
+  function ttsUi() { const b = $('tts'); b.classList.toggle('on', ttsOn); b.setAttribute('aria-pressed', ttsOn); $('ttstxt').textContent = ttsOn ? 'القراءة مفعلة' : 'قراءة الأجوبة'; }
+  function speak(text) {
+    if (!ttsOn || !synth) return;
+    synth.cancel();
+    const clean = text.replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 900);
+    const u = new SpeechSynthesisUtterance(clean);
+    const latin = (clean.match(/[A-Za-z]/g) || []).length > (clean.match(/[\u0600-\u06FF]/g) || []).length;
+    const v = arVoice();
+    if (latin) u.lang = 'fr-FR'; else { u.lang = v ? v.lang : 'ar-SA'; if (v) u.voice = v; }
+    u.rate = 0.95;
+    synth.speak(u);
+  }
+  if (synth && 'SpeechSynthesisUtterance' in window) {
+    $('tts').hidden = false; ttsUi();
+    $('tts').onclick = () => {
+      ttsOn = !ttsOn; localStorage.setItem('jawbni-tts', ttsOn ? '1' : '0'); ttsUi();
+      if (!ttsOn) synth.cancel();
+      else { speak('مرحبا'); if (!arVoice()) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'ملاحظة: هاد التيليفون ما بانلوش فيه صوت عربي، يمكن تسمع الجواب بصوت آخر. زيد صوت عربي من إعدادات التيليفون (Text-to-speech).'; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; } }
+    };
+    if (synth.addEventListener) synth.addEventListener('voiceschanged', () => {});
+  }
+  if (SR) {
+    $('mic').hidden = false;
+    $('mic').onclick = () => {
+      if (recOn && rec) { rec.stop(); return; }
+      rec = new SR(); rec.lang = 'ar-MA'; rec.interimResults = true; rec.continuous = false;
+      const base = input.value ? input.value.trimEnd() + ' ' : '';
+      rec.onstart = () => { recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel(); };
+      rec.onresult = (e) => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; input.value = base + t; input.dispatchEvent(new Event('input')); };
+      rec.onerror = (e) => { if (e.error === 'language-not-supported') { rec.lang = 'ar-SA'; } if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'خاصك تسمح للمتصفح يستعمل الميكروفون.'; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; } };
+      rec.onend = () => { recOn = false; $('mic').classList.remove('rec'); input.focus(); };
+      try { rec.start(); } catch (e) { recOn = false; }
+    };
+  }
   $('adm').onclick = () => { adminMode = !adminMode; if (cur) cur.mode = adminMode ? 'admin' : ''; adminUi(); if (adminMode) input.focus(); };
   $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
   $('mem-clear').onclick = () => { memory = []; save(); renderDrawer(); };
