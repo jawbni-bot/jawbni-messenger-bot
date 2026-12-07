@@ -53,6 +53,7 @@ function cleanMemory(memory) {
   return memory.filter((x) => typeof x === 'string').map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean).slice(0, 40);
 }
 
+let visionModelCache = '';
 async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', images = []) {
   const admin = mode === 'admin';
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
@@ -66,16 +67,26 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
     const lastMsg = msgs[msgs.length - 1];
     lastMsg.content = [{ type: 'text', text: lastMsg.content || 'فسر ليا هاد الصورة' }, ...imgs.map((url) => ({ type: 'image_url', image_url: { url } }))];
   }
-  const res = await fetchImpl(config.groqUrl, {
+  const call = (model) => fetchImpl(config.groqUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
     body: JSON.stringify({
-      model: imgs.length ? config.groqVisionModel : config.groqModel,
+      model,
       messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
       temperature: admin ? 0.4 : 0.7,
       max_tokens: admin ? 1600 : 1200,
     }),
   });
+  let res = await call(imgs.length ? (visionModelCache || config.groqVisionModel) : config.groqModel);
+  if (!res.ok && imgs.length && (res.status === 400 || res.status === 404)) {
+    // الموديل ديال الصور ممكن تبدل: كنقلبو على موديل آخر كيقبل الصور من لايحة Groq
+    try {
+      const lr = await fetchImpl(config.groqUrl.replace('/chat/completions', '/models'), { headers: { Authorization: `Bearer ${config.groqKey}` } });
+      const ids = lr.ok ? ((await lr.json()).data || []).map((m) => m.id) : [];
+      const alt = ids.find((id) => id !== config.groqVisionModel && /(vision|scout|maverick|-vl)/i.test(id));
+      if (alt) { res = await call(alt); if (res.ok) visionModelCache = alt; }
+    } catch (e) { /* نبقاو على الخطأ الأصلي */ }
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`Groq ${res.status}: ${body.slice(0, 200)}`);
