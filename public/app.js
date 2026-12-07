@@ -80,7 +80,7 @@
   const QN = { best: 'أحسن جودة', 720: '720p', 480: '480p', 360: '360p', mp3: 'MP3' };
   document.querySelectorAll('#quals button').forEach((b) => b.addEventListener('click', () => setQ(b.dataset.q)));
   function setQ(q) { quality = q; document.querySelectorAll('#quals button').forEach((x) => x.classList.toggle('on', x.dataset.q === q)); }
-  const fmtSize = (n) => { const mb = n / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB'; };
+  const fmtSize = (n) => { const mb = n / 1048576; return '\u2066' + (mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB') + '\u2069'; };
   let dls = [];
   try { dls = JSON.parse(localStorage.getItem('jawbni-dl') || '[]'); } catch (e) {}
   const saveDl = () => { try { localStorage.setItem('jawbni-dl', JSON.stringify(dls.slice(0, 30))); } catch (e) {} };
