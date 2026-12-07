@@ -89,3 +89,24 @@ textarea::placeholder,input::placeholder{color:var(--mut)}
 #dl-status.err{color:#ff8a8a}
 #dl-status a .ic{width:18px;height:18px;margin-inline-end:4px}
 #install span .ic{margin-inline-end:6px}
+
+.acts{display:flex;gap:14px;margin-top:6px}
+.acts .cp{margin-top:0;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.acts .cp .ic{width:14px;height:14px}
+#dl-view{overflow-y:auto;scrollbar-width:none}
+#quals{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
+#quals button{background:var(--glass);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:8px 14px;font:inherit;font-size:13px;min-height:44px;cursor:pointer}
+#quals button.on{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
+#dl-prog{margin:14px 0 0}
+.bar{height:10px;border-radius:8px;background:var(--glass);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);border-radius:8px;transition:width .4s}
+#dl-prog small{display:block;margin-top:6px;color:var(--mut);font-size:12px}
+#hist{text-align:start}
+.hh{display:flex;align-items:center;justify-content:space-between}
+.hh h3{margin:0;font-size:16px}
+.lnk{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;min-height:44px}
+#hist ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+#hist li{display:flex;align-items:center;gap:6px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px 10px}
+#hist .hi{flex:1;min-width:0;display:flex;flex-direction:column}
+#hist .hi b{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hist .hi small{color:var(--mut);font-size:12px}
