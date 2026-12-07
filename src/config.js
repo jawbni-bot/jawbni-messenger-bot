@@ -7,7 +7,8 @@ module.exports = {
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   groqUrl: process.env.GROQ_URL || 'https://api.groq.com/openai/v1/chat/completions',
   graphUrl: process.env.GRAPH_URL || 'https://graph.facebook.com/v21.0',
-  maxVideoMB: Number(process.env.MAX_VIDEO_MB) || 500,
+  maxVideoMB: Number(process.env.MAX_VIDEO_MB) || 100,
+  monthlyBudgetMB: Number(process.env.MONTHLY_BUDGET_MB) || 4000,
   dlTimeoutMs: Number(process.env.DL_TIMEOUT_MS) || 15 * 60 * 1000,
   ytdlp: process.env.YTDLP_BIN || 'yt-dlp',
   // الحد الأقصى ديال الطلبات فالدقيقة لكل مستعمل (ضد السبام)
