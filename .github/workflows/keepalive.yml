@@ -1,0 +1,11 @@
+# كيصيفط ping للبوت كل 10 دقايق باش ما ينعسش فـ Render المجاني
+name: keepalive
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 90 https://jawbni-messenger-bot.onrender.com/health
