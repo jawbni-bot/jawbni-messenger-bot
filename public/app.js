@@ -75,7 +75,7 @@
   function adminUi() {
     const b = $('adm'); b.classList.toggle('on', adminMode); b.setAttribute('aria-pressed', adminMode);
     $('admtxt').textContent = adminMode ? 'وضع الورقة الإدارية مفعل (ضغط باش تحيدو)' : 'فسرلي ورقة إدارية';
-    input.placeholder = adminMode ? 'لصق نص الورقة ولا صورها...' : 'كتب سؤالك بالدارجة...';
+    input.placeholder = adminMode ? 'لصق نص الورقة...' : 'كتب سؤالك بالدارجة...';
   }
   function render() {
     adminMode = !!(cur && cur.mode === 'admin'); adminUi();
