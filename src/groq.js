@@ -39,10 +39,20 @@ async function askGroq(userText, fetchImpl = fetch) {
   return out.trim();
 }
 
+function memSystem(prompt, mem) {
+  if (!mem.length) return prompt;
+  return prompt + '\n\nمعلومات كتعرفها على المستعمل (من محادثات قبل، استعملها غير إلا كانت مفيدة وما تقولهاش كل مرة):\n' + mem.map((m) => '- ' + m).join('\n');
+}
+
 const WEB_PROMPT = SYSTEM_PROMPT.replace('(الرسالة فماسنجر محدودة)', '(تطبيق شات)');
 
 // نسخة للتطبيق: كتاخد تاريخ المحادثة [{role:'user'|'assistant', content}]
-async function chatGroq(history, fetchImpl = fetch) {
+function cleanMemory(memory) {
+  if (!Array.isArray(memory)) return [];
+  return memory.filter((x) => typeof x === 'string').map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean).slice(0, 40);
+}
+
+async function chatGroq(history, fetchImpl = fetch, memory = []) {
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
   const msgs = (Array.isArray(history) ? history : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
@@ -54,7 +64,7 @@ async function chatGroq(history, fetchImpl = fetch) {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
     body: JSON.stringify({
       model: config.groqModel,
-      messages: [{ role: 'system', content: WEB_PROMPT }, ...msgs],
+      messages: [{ role: 'system', content: memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
       temperature: 0.7,
       max_tokens: 1200,
     }),
@@ -69,4 +79,30 @@ async function chatGroq(history, fetchImpl = fetch) {
   return out.trim();
 }
 
-module.exports = { askGroq, chatGroq, SYSTEM_PROMPT };
+// كتستخرج معلومات دايمة على المستعمل من رسالتو (الإسم، المدينة، الخدمة...) باش التطبيق يفكرها
+const MEM_TRIGGER = /(سميتي|اسمي|إسمي|أنا |انا |كنسكن|كنخدم|كنقرا|كنقرى|عندي|عندنا|ديالي|تفكر|تفكّر|حفظ|ما تنساش|ماتنساش|smiti|smiyti|ana |kansken|kan5dem|kankhdem|kan9ra|3ndi|3andi|tfakkar|tfeker|7fad|remember|my name|i am|i'm |i live|i work|je suis|j'habite|je travaille|je m'appelle)/i;
+
+async function extractFacts(userText, memory = [], fetchImpl = fetch) {
+  const mem = cleanMemory(memory);
+  if (!config.groqKey || !MEM_TRIGGER.test(userText || '')) return [];
+  const sys = 'نتا كتستخرج معلومات دايمة على المستعمل من رسالتو: الإسم، المدينة، الخدمة، الدراسة، الهوايات، اللغة اللي كيفضل، تفضيلات، ولا حاجة طلب منك تفكرها. ' +
+    'رجع غير JSON array ديال جمل قصيرة بالدارجة (مثلا ["سميتو يوسف","كيسكن فمكناس"]) ولا [] إلا ما كاين والو يستاهل. ' +
+    'ما تعاودش شي حاجة كاينة فالذاكرة، وما تحفظش معلومات حساسة (كلمات السر، أرقام البطاقات، أرقام الهاتف، العناوين الكاملة).' +
+    (mem.length ? '\nالذاكرة الحالية: ' + JSON.stringify(mem) : '');
+  try {
+    const res = await fetchImpl(config.groqUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
+      body: JSON.stringify({ model: config.groqModel, messages: [{ role: 'system', content: sys }, { role: 'user', content: String(userText).slice(0, 1000) }], temperature: 0, max_tokens: 400, reasoning_effort: 'low' }),
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+    const m = out.match(/\[[\s\S]*\]/);
+    if (!m) return [];
+    const arr = JSON.parse(m[0]);
+    return cleanMemory(arr).filter((f) => !mem.includes(f)).slice(0, 5);
+  } catch { return []; }
+}
+
+module.exports = { askGroq, chatGroq, extractFacts, cleanMemory, SYSTEM_PROMPT };
