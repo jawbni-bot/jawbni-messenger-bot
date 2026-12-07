@@ -1,5 +1,6 @@
 const config = require('./config');
 
+const { ADMIN_PROMPT } = require('./admin-prompt');
 const SYSTEM_PROMPT =
   'سميتك "جاوبني" (ماشي ChatGPT). نتا مساعد ذكي كيهضر بالدارجة المغربية (بالحروف العربية). ' +
   'جاوب على أي موضوع: أسئلة، نصائح، ترجمة، تلخيص. ' +
@@ -52,21 +53,22 @@ function cleanMemory(memory) {
   return memory.filter((x) => typeof x === 'string').map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean).slice(0, 40);
 }
 
-async function chatGroq(history, fetchImpl = fetch, memory = []) {
+async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '') {
+  const admin = mode === 'admin';
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
   const msgs = (Array.isArray(history) ? history : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .slice(-12)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+    .map((m) => ({ role: m.role, content: m.content.slice(0, admin ? 8000 : 4000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('رسالة ناقصة');
   const res = await fetchImpl(config.groqUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
     body: JSON.stringify({
       model: config.groqModel,
-      messages: [{ role: 'system', content: memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
-      temperature: 0.7,
-      max_tokens: 1200,
+      messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
+      temperature: admin ? 0.4 : 0.7,
+      max_tokens: admin ? 1600 : 1200,
     }),
   });
   if (!res.ok) {
