@@ -1,1 +1,31 @@
-
+:root{--g:#0f9d58;--bg:#f3f5f4;--card:#fff;--me:#0f9d58;--bot:#fff;--t:#1b1f1d}
+@media (prefers-color-scheme:dark){:root{--bg:#121513;--card:#1c211e;--bot:#232a26;--t:#e8ece9}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--t);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--g);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:22px}
+nav button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:18px;padding:7px 14px;margin-inline-start:6px;font:inherit;font-size:14px}
+nav button.active{background:#fff;color:var(--g);font-weight:700}
+main{flex:1;display:flex;flex-direction:column;min-height:0;width:100%;max-width:720px;margin:0 auto}
+[hidden]{display:none!important}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:85%;padding:10px 13px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word;font-size:16px}
+.m.user{align-self:flex-start;background:var(--me);color:#fff;border-end-start-radius:4px}
+.m.bot{align-self:flex-end;background:var(--bot);border-end-end-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.m.err{color:#c62828}
+.m.typing{opacity:.6}
+#chat-form{display:flex;gap:8px;padding:8px 12px}
+textarea,input{flex:1;font:inherit;font-size:16px;border:1px solid #c9d1cc;border-radius:14px;padding:10px 12px;background:var(--card);color:var(--t);resize:none;max-height:120px}
+form button{background:var(--g);color:#fff;border:0;border-radius:14px;padding:0 18px;font:inherit;font-weight:700}
+form button:disabled{opacity:.5}
+.link{background:none;border:0;color:var(--g);font:inherit;font-size:13px;padding:4px 12px 10px;align-self:center}
+.card{background:var(--card);margin:14px;padding:16px;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.card h2{margin-top:0}
+#dl-form{display:flex;gap:8px}
+#dl-status{margin:12px 0;min-height:24px}
+#dl-status a{display:inline-block;background:var(--g);color:#fff;text-decoration:none;padding:10px 18px;border-radius:14px;font-weight:700}
+.small{font-size:12px;opacity:.7}
+#install{position:fixed;bottom:12px;inset-inline:12px;background:var(--card);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#install span{flex:1}
+#install button:not(.link){background:var(--g);color:#fff;border:0;border-radius:12px;padding:8px 14px;font:inherit}
