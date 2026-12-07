@@ -101,7 +101,7 @@
     return added;
   }
 
-  async function send(text) {
+  async function send(text, images) {
     $('chips').innerHTML = '';
     if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); }
     const first = !cur.msgs.length;
@@ -113,7 +113,7 @@
     sendBtn.disabled = true;
     const mine = cur;
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory, mode: adminMode ? 'admin' : '' }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory, mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
       const j = await r.json();
       typing.remove();
       if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
@@ -132,10 +132,12 @@
   }
   $('chat-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const t = input.value.trim();
-    if (!t || sendBtn.disabled) return;
+    let t = input.value.trim();
+    if ((!t && !pend.length) || sendBtn.disabled || attBusy) return;
+    const imgs = pend; pend = []; attRender();
+    if (imgs.length) t = (t || (adminMode ? 'شرح ليا هاد الورقة' : 'شنو كاين فهاد الصورة؟')) + ' [مرفق: ' + imgs.length + ']';
     input.value = ''; input.style.height = 'auto';
-    send(t);
+    send(t, imgs);
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
   input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
@@ -210,6 +212,62 @@
       try { rec.start(); } catch (e) { recOn = false; }
     };
   }
+
+  // ===== attachments: photo / PDF pages -> images -> Groq vision (server) =====
+  let pend = [], attBusy = false;
+  function attRender() {
+    const bar = $('attbar'); bar.innerHTML = ''; bar.hidden = !pend.length && !attBusy;
+    pend.forEach((u, i) => {
+      const d = document.createElement('div'); d.className = 'th';
+      const im = document.createElement('img'); im.src = u; im.alt = 'مرفق';
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'حيد');
+      x.onclick = () => { pend.splice(i, 1); attRender(); };
+      d.appendChild(im); d.appendChild(x); bar.appendChild(d);
+    });
+    if (attBusy) { const b = document.createElement('span'); b.className = 'busy'; b.textContent = 'كنحضر الملف...'; bar.appendChild(b); }
+  }
+  function toJpeg(src, w, h) {
+    const k = Math.min(1, 1400 / Math.max(w, h));
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+  function loadImg(file) {
+    return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const r = toJpeg(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); res(r); }; im.onerror = () => rej(new Error('img')); im.src = u; });
+  }
+  function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
+  async function pdfPages(file) {
+    if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const out = [];
+    for (let n = 1; n <= Math.min(pdf.numPages, 3); n++) {
+      const pg = await pdf.getPage(n), vp0 = pg.getViewport({ scale: 1 }), sc = 1400 / Math.max(vp0.width, vp0.height), vp = pg.getViewport({ scale: sc });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      await pg.render({ canvasContext: g, viewport: vp }).promise;
+      out.push(c.toDataURL('image/jpeg', 0.82));
+    }
+    return { pages: out, total: pdf.numPages };
+  }
+  function note(t) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = t; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
+  $('att').onclick = () => $('file').click();
+  $('file').onchange = async (e) => {
+    const files = [...e.target.files].slice(0, 3); e.target.value = '';
+    attBusy = true; attRender();
+    try {
+      for (const f of files) {
+        if (pend.length >= 3) { note('أقصى حد 3 صور/صفحات فالمرة.'); break; }
+        if (f.size > 25 * 1048576) { note('الملف كبير بزاف (أكثر من 25 ميغا).'); continue; }
+        if (f.type === 'application/pdf') {
+          const r = await pdfPages(f);
+          r.pages.slice(0, 3 - pend.length).forEach((p) => pend.push(p));
+          if (r.total > 3) note('الـPDF فيه ' + r.total + ' صفحات، كناخد غير أول 3.');
+        } else if (f.type.startsWith('image/')) pend.push(await loadImg(f));
+      }
+    } catch (err) { note('ما قدرتش نقرا هاد الملف. جرب صورة ولا PDF آخر.'); }
+    attBusy = false; attRender();
+  };
   $('adm').onclick = () => { adminMode = !adminMode; if (cur) cur.mode = adminMode ? 'admin' : ''; adminUi(); if (adminMode) input.focus(); };
   $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
   $('mem-clear').onclick = () => { memory = []; save(); renderDrawer(); };
