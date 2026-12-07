@@ -53,7 +53,7 @@ function cleanMemory(memory) {
   return memory.filter((x) => typeof x === 'string').map((x) => x.replace(/\s+/g, ' ').trim().slice(0, 200)).filter(Boolean).slice(0, 40);
 }
 
-async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '') {
+async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', images = []) {
   const admin = mode === 'admin';
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
   const msgs = (Array.isArray(history) ? history : [])
@@ -61,11 +61,16 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '') {
     .slice(-12)
     .map((m) => ({ role: m.role, content: m.content.slice(0, admin ? 8000 : 4000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('رسالة ناقصة');
+  const imgs = Array.isArray(images) ? images.filter((u) => typeof u === 'string').slice(0, 3) : [];
+  if (imgs.length) {
+    const lastMsg = msgs[msgs.length - 1];
+    lastMsg.content = [{ type: 'text', text: lastMsg.content || 'فسر ليا هاد الصورة' }, ...imgs.map((url) => ({ type: 'image_url', image_url: { url } }))];
+  }
   const res = await fetchImpl(config.groqUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
     body: JSON.stringify({
-      model: config.groqModel,
+      model: imgs.length ? config.groqVisionModel : config.groqModel,
       messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
       temperature: admin ? 0.4 : 0.7,
       max_tokens: admin ? 1600 : 1200,
