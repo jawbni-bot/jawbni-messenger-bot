@@ -70,13 +70,15 @@ async function handleApi(req, res, url) {
   if (req.method === 'POST' && url.pathname === '/api/chat') {
     if (limited(ip, 'chat', 15)) return json(res, 429, { error: 'بطئ شوية، بزاف د الرسائل. عاود بعد دقيقة.' });
     let body;
-    try { body = await readJson(req); } catch { return json(res, 400, { error: 'طلب ماشي صحيح' }); }
+    try { body = await readJson(req, 6 * 1024 * 1024); } catch { return json(res, 400, { error: 'طلب ماشي صحيح أو الصورة كبيرة بزاف' }); }
     try {
       const memory = Array.isArray(body.memory) ? body.memory : [];
       const admin = body.mode === 'admin';
-      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '');
+      const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 2200000).slice(0, 3);
+      if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
+      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images);
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
-      const facts = !admin && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
+      const facts = !admin && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
