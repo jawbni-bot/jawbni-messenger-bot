@@ -6,6 +6,7 @@ module.exports = {
   groqKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   groqVisionModel: process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b',
+  groqSttModel: process.env.GROQ_STT_MODEL || 'whisper-large-v3',
   groqUrl: process.env.GROQ_URL || 'https://api.groq.com/openai/v1/chat/completions',
   graphUrl: process.env.GRAPH_URL || 'https://graph.facebook.com/v21.0',
   maxVideoMB: Number(process.env.MAX_VIDEO_MB) || 100,
