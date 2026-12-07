@@ -23,7 +23,7 @@ function download(url) {
     url,
   ];
   return new Promise((resolve, reject) => {
-    execFile(config.ytdlp, args, { timeout: 120000, maxBuffer: 1024 * 1024 * 5 }, (err, _so, stderr) => {
+    execFile(config.ytdlp, args, { timeout: config.dlTimeoutMs, maxBuffer: 1024 * 1024 * 5 }, (err, _so, stderr) => {
       const files = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
       if (err || !files.length) {
         cleanup(dir);
