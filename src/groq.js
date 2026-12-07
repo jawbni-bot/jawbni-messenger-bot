@@ -78,18 +78,20 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
     }),
   });
   let res = await call(imgs.length ? (visionModelCache || config.groqVisionModel) : config.groqModel);
+  let seenIds = [];
   if (!res.ok && imgs.length && (res.status === 400 || res.status === 404)) {
     // الموديل ديال الصور ممكن تبدل: كنقلبو على موديل آخر كيقبل الصور من لايحة Groq
     try {
       const lr = await fetchImpl(config.groqUrl.replace('/chat/completions', '/models'), { headers: { Authorization: `Bearer ${config.groqKey}` } });
       const ids = lr.ok ? ((await lr.json()).data || []).map((m) => m.id) : [];
+      seenIds = ids;
       const alt = ids.find((id) => id !== config.groqVisionModel && /(vision|scout|maverick|-vl)/i.test(id));
       if (alt) { res = await call(alt); if (res.ok) visionModelCache = alt; }
     } catch (e) { /* نبقاو على الخطأ الأصلي */ }
   }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Groq ${res.status}: ${body.slice(0, 200)}`);
+    throw new Error(`Groq ${res.status}: ${body.slice(0, 160)}` + (seenIds.length ? ` | models: ${seenIds.join(",")}` : ""));
   }
   const data = await res.json();
   const out = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
