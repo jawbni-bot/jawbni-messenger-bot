@@ -60,6 +60,15 @@ function readJson(req, limit = 96 * 1024) {
   });
 }
 
+function readRaw(req, max) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > max) { reject(new Error('big')); req.destroy(); return; } chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
 function clientIp(req) {
   const xf = req.headers['x-forwarded-for'];
   return (xf ? String(xf).split(',')[0].trim() : req.socket.remoteAddress) || 'x';
@@ -84,6 +93,31 @@ async function handleApi(req, res, url) {
       console.error('chat error:', e.message);
       if (/Groq 429/.test(e.message)) return json(res, 429, { error: 'الذكاء الاصطناعي مشغول شوية (الحصة المجانية). عاود جرب من بعد دقيقة.' });
       return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.', detail: String(e.message).slice(0, 1200) });
+    }
+  }
+  if (req.method === 'POST' && url.pathname === '/api/stt') {
+    if (limited(ip, 'stt', 10)) return json(res, 429, { error: 'بزاف د التسجيلات، عاود بعد دقيقة.' });
+    if (!config.groqKey) return json(res, 503, { error: 'الميكرو الذكي ماشي مفعل' });
+    let buf;
+    try { buf = await readRaw(req, 1800 * 1024); } catch { return json(res, 413, { error: 'التسجيل طويل بزاف' }); }
+    if (buf.length < 800) return json(res, 400, { error: 'التسجيل خاوي' });
+    const ct = String(req.headers['content-type'] || 'audio/webm').split(';')[0];
+    const ext = /mp4|m4a|aac/.test(ct) ? 'm4a' : /ogg/.test(ct) ? 'ogg' : /wav/.test(ct) ? 'wav' : /mpeg|mp3/.test(ct) ? 'mp3' : 'webm';
+    try {
+      const fd = new FormData();
+      fd.append('file', new Blob([buf], { type: ct }), 'voice.' + ext);
+      fd.append('model', config.groqSttModel);
+      fd.append('language', 'ar');
+      fd.append('temperature', '0');
+      fd.append('response_format', 'json');
+      fd.append('prompt', 'هادشي كلام بالدارجة المغربية: كيفاش، شنو، بغيت، دابا، واش، فين، علاش، مزيان.');
+      const r = await fetch(config.groqUrl.replace('/chat/completions', '/audio/transcriptions'), { method: 'POST', headers: { Authorization: `Bearer ${config.groqKey}` }, body: fd });
+      if (!r.ok) { const t = await r.text(); console.error('stt error', r.status, t.slice(0, 200)); return json(res, r.status === 429 ? 429 : 502, { error: r.status === 429 ? 'الميكرو مشغول شوية، عاود بعد دقيقة.' : 'وقع مشكل فالميكرو' }); }
+      const j = await r.json();
+      return json(res, 200, { text: String(j.text || '').trim().slice(0, 2000) });
+    } catch (e) {
+      console.error('stt error:', e.message);
+      return json(res, 502, { error: 'وقع مشكل فالميكرو' });
     }
   }
   if (req.method === 'POST' && url.pathname === '/api/download') {
