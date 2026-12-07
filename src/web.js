@@ -82,7 +82,7 @@ async function handleApi(req, res, url) {
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
-      return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.' });
+      return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.', detail: String(e.message).slice(0, 300) });
     }
   }
   if (req.method === 'POST' && url.pathname === '/api/download') {
