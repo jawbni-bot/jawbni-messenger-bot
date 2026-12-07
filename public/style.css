@@ -20,9 +20,10 @@ body{font-family:Tajawal,"Noto Sans Arabic",system-ui,-apple-system,"Segoe UI",T
 .app{position:relative;z-index:1;height:100%;max-width:760px;margin:0 auto;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:22px;margin-bottom:10px}
 .brand{display:flex;align-items:center;gap:11px}
-.logo{width:42px;height:42px;border-radius:10px;display:block;flex:none;filter:drop-shadow(0 4px 12px rgba(109,93,252,.45))}
-.logo img,.av img{width:100%;height:100%;display:block}
-.logo img.l-light,.av img.l-light{display:none}
+.logo{width:44px;height:44px;display:block;flex:none}
+.logo svg,.av svg{width:100%;height:100%;display:block;overflow:visible}
+.l-dark{filter:drop-shadow(0 0 6px rgba(120,100,255,.55))}
+.logo .l-light,.av .l-light{display:none}
 :root[data-theme=light] .l-dark{display:none}
 :root[data-theme=light] .l-light{display:block}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .l-dark{display:none}:root:not([data-theme=dark]) .l-light{display:block}}
@@ -36,7 +37,7 @@ small{color:var(--mut);font-size:12px}
 .row.user{flex-direction:row}
 .row.bot{flex-direction:row-reverse;justify-content:flex-end}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
-.av{width:30px;height:30px;border-radius:9px;overflow:hidden;flex:none}
+.av{width:30px;height:30px;flex:none}
 .m{max-width:82%;padding:11px 15px;border-radius:20px;line-height:1.85;white-space:pre-wrap;word-wrap:break-word;font-size:16px;position:relative}
 .row.user .m{background:var(--acc);color:#fff;border-end-start-radius:6px;box-shadow:0 6px 20px rgba(109,93,252,.35)}
 .row.bot .m{background:var(--glass2);border:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-end-end-radius:6px}
