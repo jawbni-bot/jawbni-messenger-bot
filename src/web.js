@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
-const { chatGroq } = require('./groq');
+const { chatGroq, extractFacts } = require('./groq');
 const { download, cleanup, QUALITIES } = require('./downloader');
 const { extractUrl, isSupportedUrl } = require('./links');
 
@@ -51,7 +51,7 @@ function json(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
-function readJson(req, limit = 64 * 1024) {
+function readJson(req, limit = 96 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = []; let size = 0;
     req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('big')); req.destroy(); } else chunks.push(c); });
@@ -72,8 +72,11 @@ async function handleApi(req, res, url) {
     let body;
     try { body = await readJson(req); } catch { return json(res, 400, { error: 'طلب ماشي صحيح' }); }
     try {
-      const reply = await chatGroq(body.messages);
-      return json(res, 200, { reply });
+      const memory = Array.isArray(body.memory) ? body.memory : [];
+      const reply = await chatGroq(body.messages, fetch, memory);
+      const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
+      const facts = last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
+      return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
       return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.' });
