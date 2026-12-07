@@ -6,6 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 ffmpeg 
 WORKDIR /app
 COPY package.json ./
 COPY src ./src
+COPY public ./public
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["node", "src/server.js"]
