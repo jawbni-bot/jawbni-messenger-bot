@@ -26,10 +26,11 @@ function limited(ip, key, max, windowMs = 60000) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some((t) => now - t < 3600000)) hits.delete(k); }, 600000).unref();
 
+const jobs = new Map(); // id -> { status, size, url, error, started }
 const files = new Map(); // id -> { file, dir, size, name, timer }
 let activeDownloads = 0;
 const MAX_ACTIVE = 2;
-const TTL_MS = 10 * 60 * 1000;
+const TTL_MS = 20 * 60 * 1000;
 
 function dropFile(id) {
   const f = files.get(id);
@@ -77,28 +78,50 @@ async function handleApi(req, res, url) {
     const link = extractUrl(String(body.url || ''));
     if (!link || !isSupportedUrl(link)) return json(res, 400, { error: 'الرابط ماشي مدعوم. كندعمو TikTok و YouTube و Instagram و Facebook.' });
     if (activeDownloads >= MAX_ACTIVE) return json(res, 503, { error: 'السيرفر مشغول، عاود جرب من بعد شوية.' });
+    // التحميل كيدوز فالخلفية (الفيديوهات الكبار كياخدو دقايق) والواجهة كتسول على الحالة
     activeDownloads++;
-    try {
-      const r = await download(link);
-      const id = crypto.randomBytes(12).toString('hex');
-      const timer = setTimeout(() => dropFile(id), TTL_MS); timer.unref();
-      files.set(id, { file: r.file, dir: r.dir, size: r.size, timer });
-      return json(res, 200, { id, size: r.size, url: `/api/file/${id}` });
-    } catch (e) {
+    const jobId = crypto.randomBytes(12).toString('hex');
+    const job = { status: 'running', started: Date.now() };
+    jobs.set(jobId, job);
+    const jt = setTimeout(() => jobs.delete(jobId), TTL_MS + 3600000); jt.unref();
+    download(link).then((r) => {
+      const timer = setTimeout(() => dropFile(jobId), TTL_MS); timer.unref();
+      files.set(jobId, { file: r.file, dir: r.dir, size: r.size, timer });
+      job.status = 'done'; job.size = r.size; job.url = `/api/file/${jobId}`;
+    }).catch((e) => {
       console.error('download error:', String(e.message).slice(0, 200));
-      if (e.code === 'TOO_BIG') return json(res, 413, { error: `الفيديو كبير بزاف (الحد ${config.maxVideoMB} ميغا).` });
-      return json(res, 422, { error: 'ما قدرتش نحمل هاد الفيديو. تأكد أن الرابط عام (ماشي خاص)، ولا عاود جرب من بعد.' });
-    } finally { activeDownloads--; }
+      job.status = 'error';
+      job.error = e.code === 'TOO_BIG' ? `الفيديو كبير بزاف (الحد ${config.maxVideoMB} ميغا).`
+        : 'ما قدرتش نحمل هاد الفيديو. تأكد أن الرابط عام (ماشي خاص)، ولا عاود جرب من بعد.';
+    }).finally(() => { activeDownloads--; });
+    return json(res, 202, { job: jobId });
+  }
+  const jm = url.pathname.match(/^\/api\/job\/([a-f0-9]{24})$/);
+  if (req.method === 'GET' && jm) {
+    const j = jobs.get(jm[1]);
+    if (!j) return json(res, 404, { error: 'الطلب سالا. عاود حمل الفيديو.' });
+    return json(res, 200, { status: j.status, size: j.size, url: j.url, error: j.error, seconds: Math.round((Date.now() - j.started) / 1000) });
   }
   const m = url.pathname.match(/^\/api\/file\/([a-f0-9]{24})$/);
   if (req.method === 'GET' && m) {
     const f = files.get(m[1]);
     if (!f) return json(res, 404, { error: 'الملف سالا. عاود حمل الفيديو.' });
-    res.writeHead(200, {
-      'content-type': 'video/mp4', 'content-length': f.size,
+    // دعم Range باش التحميل الكبير يتكمل إلا تقطع
+    let start = 0, end = f.size - 1, code = 200;
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (rg && (rg[1] || rg[2])) {
+      if (rg[1]) { start = Number(rg[1]); if (rg[2]) end = Math.min(Number(rg[2]), end); }
+      else { start = Math.max(0, f.size - Number(rg[2])); }
+      if (start > end || start >= f.size) { res.writeHead(416, { 'content-range': `bytes */${f.size}` }); return res.end(); }
+      code = 206;
+    }
+    const h = {
+      'content-type': 'video/mp4', 'content-length': end - start + 1, 'accept-ranges': 'bytes',
       'content-disposition': 'attachment; filename="jawbni-video.mp4"', 'cache-control': 'no-store',
-    });
-    fs.createReadStream(f.file).pipe(res);
+    };
+    if (code === 206) h['content-range'] = `bytes ${start}-${end}/${f.size}`;
+    res.writeHead(code, h);
+    fs.createReadStream(f.file, { start, end }).pipe(res);
     return;
   }
   return json(res, 404, { error: 'not found' });
