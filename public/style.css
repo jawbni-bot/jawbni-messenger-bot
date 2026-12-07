@@ -22,7 +22,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:10p
 .brand{display:flex;align-items:center;gap:11px}
 .logo{width:42px;height:42px;border-radius:10px;display:block;flex:none;filter:drop-shadow(0 4px 12px rgba(109,93,252,.45))}
 .logo img,.av img{width:100%;height:100%;display:block}
-.l-light{display:none}
+.logo img.l-light,.av img.l-light{display:none}
 :root[data-theme=light] .l-dark{display:none}
 :root[data-theme=light] .l-light{display:block}
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]) .l-dark{display:none}:root:not([data-theme=dark]) .l-light{display:block}}
