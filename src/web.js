@@ -4,7 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const config = require('./config');
 const { chatGroq } = require('./groq');
-const { download, cleanup } = require('./downloader');
+const { download, cleanup, QUALITIES } = require('./downloader');
 const { extractUrl, isSupportedUrl } = require('./links');
 
 const ICONS = require('./icons');
@@ -90,14 +90,15 @@ async function handleApi(req, res, url) {
     if (budgetLeft() < config.maxVideoMB * 1048576) return json(res, 503, { error: 'سالات الحصة الشهرية ديال التحميل فالخدمة المجانية. عاود فالشهر الجاي.' });
     activeDownloads++;
     const jobId = crypto.randomBytes(12).toString('hex');
-    const job = { status: 'running', started: Date.now() };
+    const quality = QUALITIES.includes(body.quality) ? body.quality : 'best';
+    const job = { status: 'running', started: Date.now(), progress: 0, quality };
     jobs.set(jobId, job);
     const jt = setTimeout(() => jobs.delete(jobId), TTL_MS + 3600000); jt.unref();
-    download(link).then((r) => {
+    download(link, { quality, onProgress: (p) => { job.progress = p; }, onTitle: (t) => { job.title = t; } }).then((r) => {
       const timer = setTimeout(() => dropFile(jobId), TTL_MS); timer.unref();
-      files.set(jobId, { file: r.file, dir: r.dir, size: r.size, timer });
+      files.set(jobId, { file: r.file, dir: r.dir, size: r.size, ext: r.ext, timer });
       budgetBytes += r.size;
-      job.status = 'done'; job.size = r.size; job.url = `/api/file/${jobId}`;
+      job.status = 'done'; job.progress = 100; job.ext = r.ext; job.size = r.size; job.url = `/api/file/${jobId}`;
     }).catch((e) => {
       console.error('download error:', String(e.message).slice(0, 200));
       job.status = 'error';
@@ -110,7 +111,7 @@ async function handleApi(req, res, url) {
   if (req.method === 'GET' && jm) {
     const j = jobs.get(jm[1]);
     if (!j) return json(res, 404, { error: 'الطلب سالا. عاود حمل الفيديو.' });
-    return json(res, 200, { status: j.status, size: j.size, url: j.url, error: j.error, seconds: Math.round((Date.now() - j.started) / 1000) });
+    return json(res, 200, { status: j.status, progress: j.progress, title: j.title, quality: j.quality, ext: j.ext, size: j.size, url: j.url, error: j.error, seconds: Math.round((Date.now() - j.started) / 1000) });
   }
   const m = url.pathname.match(/^\/api\/file\/([a-f0-9]{24})$/);
   if (req.method === 'GET' && m) {
@@ -126,8 +127,8 @@ async function handleApi(req, res, url) {
       code = 206;
     }
     const h = {
-      'content-type': 'video/mp4', 'content-length': end - start + 1, 'accept-ranges': 'bytes',
-      'content-disposition': 'attachment; filename="jawbni-video.mp4"', 'cache-control': 'no-store',
+      'content-type': f.ext === 'mp3' ? 'audio/mpeg' : 'video/mp4', 'content-length': end - start + 1, 'accept-ranges': 'bytes',
+      'content-disposition': `attachment; filename="jawbni-${f.ext === 'mp3' ? 'audio.mp3' : 'video.mp4'}"`, 'cache-control': 'no-store',
     };
     if (code === 206) h['content-range'] = `bytes ${start}-${end}/${f.size}`;
     res.writeHead(code, h);
