@@ -77,13 +77,17 @@
     $('admtxt').textContent = adminMode ? 'وضع الورقة الإدارية مفعل (ضغط باش تحيدو)' : 'فسرلي ورقة إدارية';
     input.placeholder = adminMode ? 'لصق نص الورقة...' : 'كتب سؤالك بالدارجة...';
   }
+  $('wl').innerHTML = document.querySelector('.brand .logo').innerHTML;
+  let showChips = true;
+  try { showChips = !localStorage.getItem('jawbni-seen'); localStorage.setItem('jawbni-seen', '1'); } catch (e) {}
   function render() {
     adminMode = !!(cur && cur.mode === 'admin'); adminUi();
+    $('chat-view').classList.toggle('empty', !hist().length);
     msgsEl.innerHTML = '';
     if (!hist().length) add('bot', 'السلام! أنا جاوبني.\nسولني أي حاجة بالدارجة، ولا مور لتبويب "تحميل" وحط رابط فيديو.');
     hist().forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
     const chips = $('chips'); chips.innerHTML = '';
-    if (!hist().length) suggestions().forEach((t) => {
+    if (showChips && !hist().length) suggestions().forEach((t) => {
       const b = document.createElement('button'); b.textContent = t;
       b.onclick = () => {
         const lc = convs.find((c) => c.msgs.length && t.startsWith('كمل: '));
@@ -103,10 +107,11 @@
   }
 
   async function send(text, images) {
-    $('chips').innerHTML = '';
+    showChips = false; $('chips').innerHTML = '';
     if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); }
     const first = !cur.msgs.length;
     cur.msgs.push({ role: 'user', content: text });
+    $('chat-view').classList.remove('empty');
     add('user', text);
     const tp = topicOf(text); if (tp) usage[tp] = (usage[tp] || 0) + 1;
     usage._asked = [text, ...(usage._asked || [])].slice(0, 30);
@@ -218,6 +223,7 @@
   let pend = [], attBusy = false;
   function attRender() {
     const bar = $('attbar'); bar.innerHTML = ''; bar.hidden = !pend.length && !attBusy;
+    if (typeof lim !== 'undefined') { if (pend.length || attBusy) lim.hidden = false; else if (!pend.length) setTimeout(() => { if (!pend.length && !attBusy) lim.hidden = true; }, 9000); }
     pend.forEach((u, i) => {
       const d = document.createElement('div'); d.className = 'th';
       const im = document.createElement('img'); im.src = u; im.alt = 'مرفق';
@@ -252,7 +258,11 @@
     return { pages: out, total: pdf.numPages };
   }
   function note(t) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = t; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
-  $('att').onclick = () => $('file').click();
+  const lim = document.createElement('div'); lim.id = 'attlim'; lim.hidden = true;
+  lim.textContent = 'تقدر تصيفط حتى 3 صور (ولا أول 3 صفحات من PDF)، وصورة ولا زوج فالدقيقة باش ما يعلقش.';
+  $('attbar').before(lim); let limT;
+  const showLim = () => { lim.hidden = false; clearTimeout(limT); limT = setTimeout(() => { if (!pend.length && !attBusy) lim.hidden = true; }, 9000); };
+  $('att').onclick = () => { showLim(); $('file').click(); };
   $('file').onchange = async (e) => {
     const files = [...e.target.files].slice(0, 3); e.target.value = '';
     attBusy = true; attRender();
