@@ -97,6 +97,18 @@
     btn.disabled = false;
   });
 
+  // الوضع الليلي: كيتحفظ فالتليفون، وإلا ما تختارش كيتبع إعدادات التليفون
+  const root = document.documentElement, themeBtn = $('theme'), metaTheme = document.querySelector('meta[name=theme-color]');
+  const isDark = () => (root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+  function paintTheme() { themeBtn.textContent = isDark() ? '☀️' : '🌙'; themeBtn.title = isDark() ? 'الوضع النهاري' : 'الوضع الليلي'; if (metaTheme) metaTheme.content = isDark() ? '#0b1020' : '#e9f0ff'; }
+  themeBtn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('jawbni-theme', next); } catch (e) {}
+    paintTheme();
+  });
+  paintTheme();
+
   // PWA
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   let deferred;
