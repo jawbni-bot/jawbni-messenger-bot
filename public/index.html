@@ -4,47 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>جاوبني</title>
-<meta name="theme-color" content="#0f9d58">
+<meta name="description" content="ذكاء اصطناعي بالدارجة المغربية + تحميل الفيديوهات">
+<meta name="theme-color" content="#0b1020">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="جاوبني">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header>
-  <h1>جاوبني</h1>
-  <nav>
-    <button id="tab-chat" class="active">💬 شات</button>
-    <button id="tab-dl">⬇️ تحميل</button>
-  </nav>
-</header>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
 
-<main id="chat-view">
-  <div id="msgs" aria-live="polite"></div>
-  <form id="chat-form">
-    <textarea id="input" rows="1" placeholder="كتب سؤالك بالدارجة..." enterkeyhint="send"></textarea>
-    <button type="submit" id="send">إرسال</button>
-  </form>
-  <button id="clear" class="link">مسح المحادثة</button>
-</main>
+<div class="app">
+  <header class="glass">
+    <div class="brand"><span class="logo">ج</span><div><h1>جاوبني</h1><small id="sub">مساعدك الذكي بالدارجة</small></div></div>
+    <button id="clear" class="icon-btn" title="محادثة جديدة" aria-label="محادثة جديدة">✨</button>
+  </header>
 
-<main id="dl-view" hidden>
-  <div class="card">
-    <h2>تحميل فيديو</h2>
-    <p>حط رابط من TikTok أو YouTube أو Instagram أو Facebook.</p>
-    <form id="dl-form">
-      <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://..." required>
-      <button type="submit" id="dl-btn">حمّل</button>
+  <section id="chat-view" class="view">
+    <div id="msgs" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="chat-form" class="glass composer">
+      <textarea id="input" rows="1" placeholder="كتب سؤالك بالدارجة..." enterkeyhint="send"></textarea>
+      <button type="submit" id="send" aria-label="إرسال">➤</button>
     </form>
-    <div id="dl-status"></div>
-    <p class="small">الحد الأقصى 25 ميغا. الفيديوهات الخاصة ما كيتحملوش. الملف كيتمسح من السيرفر بعد 10 دقايق.</p>
-  </div>
-</main>
+  </section>
 
-<div id="install" hidden><span>زيد جاوبني للشاشة الرئيسية</span><button id="install-btn">تثبيت</button><button id="install-x" class="link">✕</button></div>
+  <section id="dl-view" class="view" hidden>
+    <div class="glass card">
+      <div class="big">⬇️</div>
+      <h2>تحميل الفيديوهات</h2>
+      <p>لصق رابط من TikTok أو YouTube أو Instagram أو Facebook وحمّل الفيديو.</p>
+      <form id="dl-form">
+        <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://..." required>
+        <button type="submit" id="dl-btn" class="primary">حمّل</button>
+      </form>
+      <div id="dl-status"></div>
+      <p class="small">الحد الأقصى 25 ميغا · الفيديوهات الخاصة ما كيتحملوش · الملف كيتمسح من السيرفر من بعد 10 دقايق.</p>
+    </div>
+  </section>
+
+  <nav class="glass tabbar">
+    <button id="tab-chat" class="active"><span>💬</span>شات</button>
+    <button id="tab-dl"><span>⬇️</span>تحميل</button>
+  </nav>
+</div>
+
+<div id="install" class="glass" hidden><span>زيد جاوبني للشاشة الرئيسية 📲</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق">✕</button></div>
 <script src="/app.js"></script>
 </body>
 </html>
