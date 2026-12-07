@@ -74,10 +74,11 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
       model,
       messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
       temperature: admin ? 0.4 : 0.7,
-      max_tokens: admin ? 1600 : 1200,
+      max_tokens: imgs.length ? 1000 : admin ? 1600 : 1200,
     }),
   });
   let res = await call(imgs.length ? (visionModelCache || config.groqVisionModel) : config.groqModel);
+  if (res.status === 429 && imgs.length) { await new Promise((r) => setTimeout(r, 8000)); res = await call(visionModelCache || config.groqVisionModel); }
   let seenIds = [];
   if (!res.ok && imgs.length && (res.status === 400 || res.status === 404)) {
     // الموديل ديال الصور ممكن تبدل: كنقلبو على موديل آخر كيقبل الصور من لايحة Groq
