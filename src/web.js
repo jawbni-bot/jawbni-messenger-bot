@@ -82,6 +82,7 @@ async function handleApi(req, res, url) {
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
+      if (/Groq 429/.test(e.message)) return json(res, 429, { error: 'الذكاء الاصطناعي مشغول شوية (الحصة المجانية). عاود جرب من بعد دقيقة.' });
       return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.', detail: String(e.message).slice(0, 1200) });
     }
   }
