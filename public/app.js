@@ -1,5 +1,5 @@
 (function () {
-  const IC = {"moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "newchat": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z\"/>", "chat": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "send": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "phone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
+  const IC = {"moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "newchat": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z\"/>", "chat": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "send": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "phone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.6 13.5 6.8 4M15.4 6.5l-6.8 4\"/>", "trash": "<path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6\"/>", "redo": "<path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
   const ic = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>';
   const $ = (id) => document.getElementById(id);
   const msgsEl = $('msgs'), input = $('input'), sendBtn = $('send');
@@ -16,9 +16,12 @@
     if (cls === 'typing') d.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
     else d.textContent = text;
     if (role === 'bot' && !cls) {
+      const acts = document.createElement('div'); acts.className = 'acts';
       const cp = document.createElement('button'); cp.className = 'cp'; cp.textContent = 'نسخ';
       cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(text); cp.textContent = 'تنسخ'; setTimeout(() => (cp.textContent = 'نسخ'), 1500); };
-      d.appendChild(cp);
+      const sh = document.createElement('a'); sh.className = 'cp'; sh.innerHTML = ic('share') + ' واتساب'; sh.target = '_blank'; sh.rel = 'noopener';
+      sh.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      acts.appendChild(cp); acts.appendChild(sh); d.appendChild(acts);
     }
     row.appendChild(d);
     msgsEl.appendChild(row);
@@ -71,31 +74,60 @@
   }
   $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl');
 
-  // التحميل (كيبدا job فالسيرفر وكنسولو على الحالة)
+  // التحميل: الجودة + شريط التقدم + سجل التحميلات (فالتليفون)
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let quality = 'best';
+  const QN = { best: 'أحسن جودة', 720: '720p', 480: '480p', 360: '360p', mp3: 'MP3' };
+  document.querySelectorAll('#quals button').forEach((b) => b.addEventListener('click', () => setQ(b.dataset.q)));
+  function setQ(q) { quality = q; document.querySelectorAll('#quals button').forEach((x) => x.classList.toggle('on', x.dataset.q === q)); }
+  const fmtSize = (n) => { const mb = n / 1048576; return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB'; };
+  let dls = [];
+  try { dls = JSON.parse(localStorage.getItem('jawbni-dl') || '[]'); } catch (e) {}
+  const saveDl = () => { try { localStorage.setItem('jawbni-dl', JSON.stringify(dls.slice(0, 30))); } catch (e) {} };
+  function renderHist() {
+    const box = $('hist'), ul = $('hist-list');
+    box.hidden = !dls.length; ul.innerHTML = '';
+    dls.forEach((it, idx) => {
+      const li = document.createElement('li');
+      const info = document.createElement('div'); info.className = 'hi';
+      const t = document.createElement('b'); t.textContent = it.title || it.url; t.title = it.url;
+      const m = document.createElement('small'); m.textContent = (QN[it.q] || it.q) + ' · ' + fmtSize(it.size) + ' · ' + new Date(it.t).toLocaleDateString('ar-MA', { day: 'numeric', month: 'short' });
+      info.appendChild(t); info.appendChild(m);
+      const re = document.createElement('button'); re.className = 'icon-btn'; re.title = 'عاود التحميل'; re.setAttribute('aria-label', 'عاود التحميل'); re.innerHTML = ic('redo');
+      re.onclick = () => { $('url').value = it.url; setQ(it.q); $('dl-form').requestSubmit(); window.scrollTo(0, 0); };
+      const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.title = 'حيد'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
+      rm.onclick = () => { dls.splice(idx, 1); saveDl(); renderHist(); };
+      li.appendChild(info); li.appendChild(re); li.appendChild(rm); ul.appendChild(li);
+    });
+  }
+  $('hist-clear').onclick = () => { dls = []; saveDl(); renderHist(); };
+  renderHist();
+  function prog(p, txt) { const w = $('dl-prog'); w.hidden = p === null; if (p === null) return; w.querySelector('i').style.width = p + '%'; w.querySelector('small').textContent = txt; }
   $('dl-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const st = $('dl-status'), btn = $('dl-btn');
-    btn.disabled = true; st.className = ''; st.textContent = 'كنبدا التحميل...';
+    const st = $('dl-status'), btn = $('dl-btn'), link = $('url').value.trim(), q = quality;
+    btn.disabled = true; st.className = ''; st.textContent = 'كنبدا التحميل...'; prog(0, '0%');
     try {
-      const r = await fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: $('url').value.trim() }) });
+      const r = await fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link, quality: q }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'وقع مشكل');
       for (let i = 0; i < 600; i++) {
-        await sleep(2000);
+        await sleep(1500);
         const p = await (await fetch('/api/job/' + j.job)).json();
-        if (p.status === 'running') { st.textContent = 'كنحمل... ' + p.seconds + ' ثانية (الفيديوهات الكبار كياخدو شي دقايق)'; continue; }
+        if (p.status === 'running') { prog(p.progress || 0, (p.progress || 0) + '% · ' + p.seconds + ' ثانية'); st.textContent = p.title || 'كنحمل...'; continue; }
+        prog(null);
         if (p.status === 'done') {
           st.textContent = '';
-          const a = document.createElement('a'); a.href = p.url; a.download = 'jawbni-video.mp4';
-          const mb = p.size / 1048576;
-          a.innerHTML = ic('download') + ' نزّل الفيديو (' + (mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB') + ')';
+          const mp3 = p.ext === 'mp3';
+          const a = document.createElement('a'); a.href = p.url; a.download = mp3 ? 'jawbni-audio.mp3' : 'jawbni-video.mp4';
+          a.innerHTML = ic('download') + (mp3 ? ' نزّل الصوت (' : ' نزّل الفيديو (') + fmtSize(p.size) + ')';
           st.appendChild(a);
+          dls.unshift({ url: link, title: p.title || '', q, size: p.size, t: Date.now() }); saveDl(); renderHist();
         } else { st.innerHTML = ic('alert') + ' '; st.appendChild(document.createTextNode(p.error || 'وقع مشكل')); st.className = 'err'; }
         btn.disabled = false; return;
       }
-      st.textContent = 'طال بزاف. عاود جرب.';
-    } catch (err) { st.innerHTML = ic('alert') + ' '; st.appendChild(document.createTextNode(err.message || 'ما قدرتش نتصل بالسيرفر. عاود جرب.')); st.className = 'err'; }
+      prog(null); st.textContent = 'طال بزاف. عاود جرب.';
+    } catch (err) { prog(null); st.innerHTML = ic('alert') + ' '; st.appendChild(document.createTextNode(err.message || 'ما قدرتش نتصل بالسيرفر. عاود جرب.')); st.className = 'err'; }
     btn.disabled = false;
   });
 
