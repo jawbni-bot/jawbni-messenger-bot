@@ -70,7 +70,14 @@
     DEFAULTS.forEach(add2);
     return out;
   }
+  let adminMode = false;
+  function adminUi() {
+    const b = $('adm'); b.classList.toggle('on', adminMode); b.setAttribute('aria-pressed', adminMode);
+    $('admtxt').textContent = adminMode ? 'وضع الورقة الإدارية مفعل (ضغط باش تحيدو)' : 'فسرلي ورقة إدارية';
+    input.placeholder = adminMode ? 'لصق نص الورقة هنا ولا وصفها...' : 'كتب سؤالك بالدارجة...';
+  }
   function render() {
+    adminMode = !!(cur && cur.mode === 'admin'); adminUi();
     msgsEl.innerHTML = '';
     if (!hist().length) add('bot', 'السلام! أنا جاوبني.\nسولني أي حاجة بالدارجة، ولا مور لتبويب "تحميل" وحط رابط فيديو.');
     hist().forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
@@ -96,7 +103,7 @@
 
   async function send(text) {
     $('chips').innerHTML = '';
-    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [] }; convs.unshift(cur); }
+    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); }
     const first = !cur.msgs.length;
     cur.msgs.push({ role: 'user', content: text });
     add('user', text);
@@ -106,7 +113,7 @@
     sendBtn.disabled = true;
     const mine = cur;
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory, mode: adminMode ? 'admin' : '' }) });
       const j = await r.json();
       typing.remove();
       if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
@@ -163,6 +170,7 @@
   function openDrawer() { renderDrawer(); drawer.hidden = false; }
   function closeDrawer() { drawer.hidden = true; }
   $('menu').onclick = openDrawer; $('dclose').onclick = closeDrawer; $('dbg').onclick = closeDrawer;
+  $('adm').onclick = () => { adminMode = !adminMode; if (cur) cur.mode = adminMode ? 'admin' : ''; adminUi(); if (adminMode) input.focus(); };
   $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
   $('mem-clear').onclick = () => { memory = []; save(); renderDrawer(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
