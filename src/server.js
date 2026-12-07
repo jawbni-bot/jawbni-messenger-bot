@@ -1,5 +1,6 @@
 const http = require('http');
 const crypto = require('crypto');
+const os = require('os');
 const config = require('./config');
 const { handleMessage } = require('./bot');
 const { handleApi, serveStatic } = require('./web');
@@ -61,11 +62,13 @@ function createServer(handler) {
       const dlTest = testUrl && isSupportedUrl(testUrl)
         ? new Promise((r) => execFile(config.ytdlp, ['--ignore-config', '--no-playlist', '--no-warnings', '-s', '--print', '%(title)s | %(duration)ss | %(filesize,filesize_approx)s bytes', '--', testUrl], { timeout: 60000 }, (e, so, se) => r(e ? 'DL ERROR: ' + String(se || e.message).slice(0, 300) : so.trim())))
         : Promise.resolve(null);
+      const diskP = new Promise((r) => execFile('df', ['-m', os.tmpdir()], (e, so) => r(e ? 'df error' : so.trim().split('\n').pop())));
       Promise.all([
         askGroq('جاوب بجملة وحدة بالدارجة: شنو سميتك؟').catch((e) => 'GROQ ERROR: ' + e.message),
         new Promise((r) => execFile(config.ytdlp, ['--version'], (e, so) => r(e ? 'YTDLP ERROR' : so.trim()))),
         dlTest,
-      ]).then(([groq, ytdlp, download]) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ groq, ytdlp, download })); });
+        diskP,
+      ]).then(([groq, ytdlp, download, disk]) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ groq, ytdlp, download, disk, mem_mb: Math.round(require('os').totalmem() / 1048576) })); });
       return;
     }
     if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('جاوبني خدام ✅'); }
