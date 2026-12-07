@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جاوبني</title>
+<meta name="theme-color" content="#0f9d58">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جاوبني">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>جاوبني</h1>
+  <nav>
+    <button id="tab-chat" class="active">💬 شات</button>
+    <button id="tab-dl">⬇️ تحميل</button>
+  </nav>
+</header>
+
+<main id="chat-view">
+  <div id="msgs" aria-live="polite"></div>
+  <form id="chat-form">
+    <textarea id="input" rows="1" placeholder="كتب سؤالك بالدارجة..." enterkeyhint="send"></textarea>
+    <button type="submit" id="send">إرسال</button>
+  </form>
+  <button id="clear" class="link">مسح المحادثة</button>
+</main>
+
+<main id="dl-view" hidden>
+  <div class="card">
+    <h2>تحميل فيديو</h2>
+    <p>حط رابط من TikTok أو YouTube أو Instagram أو Facebook.</p>
+    <form id="dl-form">
+      <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://..." required>
+      <button type="submit" id="dl-btn">حمّل</button>
+    </form>
+    <div id="dl-status"></div>
+    <p class="small">الحد الأقصى 25 ميغا. الفيديوهات الخاصة ما كيتحملوش. الملف كيتمسح من السيرفر بعد 10 دقايق.</p>
+  </div>
+</main>
+
+<div id="install" hidden><span>زيد جاوبني للشاشة الرئيسية</span><button id="install-btn">تثبيت</button><button id="install-x" class="link">✕</button></div>
+<script src="/app.js"></script>
+</body>
+</html>
