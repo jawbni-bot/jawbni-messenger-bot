@@ -10,6 +10,7 @@ function download(url) {
   const out = path.join(dir, 'video.%(ext)s');
   const max = `${config.maxVideoMB}M`;
   const args = [
+    '--ignore-config',
     '--no-playlist',
     '--no-warnings',
     '--restrict-filenames',
