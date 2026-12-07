@@ -69,22 +69,31 @@
   }
   $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl');
 
-  // التحميل
+  // التحميل (كيبدا job فالسيرفر وكنسولو على الحالة)
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   $('dl-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const st = $('dl-status'), btn = $('dl-btn');
-    btn.disabled = true; st.textContent = 'كنحمل... ممكن ياخد شي دقيقة ⏳';
+    btn.disabled = true; st.textContent = 'كنبدا التحميل... ⏳';
     try {
       const r = await fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: $('url').value.trim() }) });
       const j = await r.json();
-      if (!r.ok) { st.textContent = '❌ ' + (j.error || 'وقع مشكل'); }
-      else {
-        st.textContent = '';
-        const a = document.createElement('a'); a.href = j.url; a.download = 'jawbni-video.mp4';
-        a.textContent = '⬇️ نزّل الفيديو (' + (j.size / 1048576).toFixed(1) + ' MB)';
-        st.appendChild(a);
+      if (!r.ok) throw new Error(j.error || 'وقع مشكل');
+      for (let i = 0; i < 600; i++) {
+        await sleep(2000);
+        const p = await (await fetch('/api/job/' + j.job)).json();
+        if (p.status === 'running') { st.textContent = 'كنحمل... ' + p.seconds + ' ثانية ⏳ (الفيديوهات الكبار كياخدو شي دقايق)'; continue; }
+        if (p.status === 'done') {
+          st.textContent = '';
+          const a = document.createElement('a'); a.href = p.url; a.download = 'jawbni-video.mp4';
+          const mb = p.size / 1048576;
+          a.textContent = '⬇️ نزّل الفيديو (' + (mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB') + ')';
+          st.appendChild(a);
+        } else { st.textContent = '❌ ' + (p.error || 'وقع مشكل'); }
+        btn.disabled = false; return;
       }
-    } catch (err) { st.textContent = '❌ ما قدرتش نتصل بالسيرفر. عاود جرب.'; }
+      st.textContent = '❌ طال بزاف. عاود جرب.';
+    } catch (err) { st.textContent = '❌ ' + (err.message || 'ما قدرتش نتصل بالسيرفر. عاود جرب.'); }
     btn.disabled = false;
   });
 
