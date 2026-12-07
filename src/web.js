@@ -73,9 +73,10 @@ async function handleApi(req, res, url) {
     try { body = await readJson(req); } catch { return json(res, 400, { error: 'طلب ماشي صحيح' }); }
     try {
       const memory = Array.isArray(body.memory) ? body.memory : [];
-      const reply = await chatGroq(body.messages, fetch, memory);
+      const admin = body.mode === 'admin';
+      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '');
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
-      const facts = last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
+      const facts = !admin && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
