@@ -44,13 +44,16 @@
       <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></div>
       <h2>تحميل الفيديوهات</h2>
       <p>لصق رابط من TikTok أو YouTube أو Instagram أو Facebook وحمّل الفيديو.</p>
+      <div id="quals" role="radiogroup" aria-label="الجودة"><button type="button" data-q="best" class="on">أحسن جودة</button><button type="button" data-q="720">720p</button><button type="button" data-q="480">480p</button><button type="button" data-q="360">360p</button><button type="button" data-q="mp3">MP3 صوت</button></div>
       <form id="dl-form">
         <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://..." required>
         <button type="submit" id="dl-btn" class="primary">حمّل</button>
       </form>
+      <div id="dl-prog" hidden><div class="bar"><i></i></div><small></small></div>
       <div id="dl-status"></div>
       <p class="small">الحد الأقصى 100 ميغا لكل فيديو · الفيديوهات الخاصة ما كيتحملوش · الملف كيتمسح من السيرفر من بعد 20 دقيقة.</p>
     </div>
+    <div id="hist" class="glass card" hidden><div class="hh"><h3>التحميلات السابقة</h3><button id="hist-clear" class="lnk">مسح الكل</button></div><ul id="hist-list"></ul><p class="small">الملفات كتتمسح من السيرفر من بعد 20 دقيقة، ولكن تقدر تعاود التحميل بضغطة وحدة.</p></div>
   </section>
 
   <nav class="glass tabbar">
