@@ -55,10 +55,16 @@ function createServer(handler) {
       if (!config.verifyToken || url.searchParams.get('token') !== config.verifyToken) { res.writeHead(403); return res.end('forbidden'); }
       const { askGroq } = require('./groq');
       const { execFile } = require('child_process');
+      const testUrl = url.searchParams.get('url');
+      const { isSupportedUrl } = require('./links');
+      const dlTest = testUrl && isSupportedUrl(testUrl)
+        ? new Promise((r) => execFile(config.ytdlp, ['--ignore-config', '--no-playlist', '--no-warnings', '-s', '--print', '%(title)s | %(duration)ss | %(filesize,filesize_approx)s bytes', '--', testUrl], { timeout: 60000 }, (e, so, se) => r(e ? 'DL ERROR: ' + String(se || e.message).slice(0, 300) : so.trim())))
+        : Promise.resolve(null);
       Promise.all([
         askGroq('جاوب بجملة وحدة بالدارجة: شنو سميتك؟').catch((e) => 'GROQ ERROR: ' + e.message),
         new Promise((r) => execFile(config.ytdlp, ['--version'], (e, so) => r(e ? 'YTDLP ERROR' : so.trim()))),
-      ]).then(([groq, ytdlp]) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ groq, ytdlp })); });
+        dlTest,
+      ]).then(([groq, ytdlp, download]) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ groq, ytdlp, download })); });
       return;
     }
     if (url.pathname === '/' || url.pathname === '/health') { res.writeHead(200); return res.end('جاوبني خدام ✅'); }
