@@ -5,6 +5,7 @@ module.exports = {
   appSecret: process.env.APP_SECRET || '',
   groqKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  groqVisionModel: process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
   groqUrl: process.env.GROQ_URL || 'https://api.groq.com/openai/v1/chat/completions',
   graphUrl: process.env.GRAPH_URL || 'https://graph.facebook.com/v21.0',
   maxVideoMB: Number(process.env.MAX_VIDEO_MB) || 100,
