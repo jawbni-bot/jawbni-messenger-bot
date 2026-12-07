@@ -1,11 +1,25 @@
 (function () {
-  const IC = {"moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "newchat": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z\"/>", "chat": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "send": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "phone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.6 13.5 6.8 4M15.4 6.5l-6.8 4\"/>", "trash": "<path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6\"/>", "redo": "<path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
+  const IC = {"moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "newchat": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z\"/>", "chat": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "send": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "phone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.6 13.5 6.8 4M15.4 6.5l-6.8 4\"/>", "trash": "<path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6\"/>", "redo": "<path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "menu": "<path d=\"M4 6h16M4 12h16M4 18h10\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
   const ic = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>';
   const $ = (id) => document.getElementById(id);
   const msgsEl = $('msgs'), input = $('input'), sendBtn = $('send');
-  let history = [];
-  try { history = JSON.parse(localStorage.getItem('jawbni-history') || '[]'); } catch (e) {}
-  const save = () => { try { localStorage.setItem('jawbni-history', JSON.stringify(history.slice(-40))); } catch (e) {} };
+  // المحادثات المحفوظة (فالتليفون) + الذاكرة + إحصائيات الاستعمال للاقتراحات
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  let convs = load('jawbni-convs', []), memory = load('jawbni-mem', []), usage = load('jawbni-use', {}), cur = null;
+  try {
+    const old = load('jawbni-history', []);
+    if (old.length && !convs.length) convs.push({ id: uid(), title: (old[0].content || '').slice(0, 32), t: Date.now(), msgs: old });
+    localStorage.removeItem('jawbni-history');
+  } catch (e) {}
+  const hist = () => (cur ? cur.msgs : []);
+  const save = () => {
+    try {
+      localStorage.setItem('jawbni-convs', JSON.stringify(convs.slice(0, 30).map((c) => ({ ...c, msgs: c.msgs.slice(-60) }))));
+      localStorage.setItem('jawbni-mem', JSON.stringify(memory.slice(0, 40)));
+      localStorage.setItem('jawbni-use', JSON.stringify(usage));
+    } catch (e) {}
+  };
 
   function add(role, text, cls) {
     const row = document.createElement('div');
@@ -28,32 +42,85 @@
     msgsEl.scrollTop = msgsEl.scrollHeight;
     return row;
   }
-  const SUGGEST = ['شنو هو الذكاء الاصطناعي؟', 'عاوني نكتب رسالة لمدير الخدمة', 'ترجم ليا للفرنسية: صباح الخير', 'نصيحة باش نتعلم بسرعة'];
+  // الاقتراحات الذكية: كتتبدل حسب شنو كتستعمل أكثر
+  const DEFAULTS = ['شنو هو الذكاء الاصطناعي؟', 'عاوني نكتب رسالة لمدير الخدمة', 'ترجم ليا للفرنسية: صباح الخير', 'نصيحة باش نتعلم بسرعة'];
+  const POOL = {
+    translate: ['ترجم ليا للفرنسية: صباح الخير', 'ترجم ليا للانجليزية: شحال هاد الثمن؟', 'كيفاش نقول "شكرا بزاف" بالإسبانية؟'],
+    write: ['عاوني نكتب رسالة لمدير الخدمة', 'كتب ليا إيميل مهني قصير', 'عاوني نكتب رسالة شكر لصاحبي'],
+    summarize: ['لخص ليا شنو هو الذكاء الاصطناعي فجوج جمل', 'كيفاش نلخص درس بسرعة؟', 'لخص ليا فكرة كتاب مشهور'],
+    learn: ['نصيحة باش نتعلم بسرعة', 'شرح ليا الفرق بين HTTP و HTTPS', 'كيفاش نحفظ المعلومات مزيان؟'],
+    code: ['شرح ليا شنو هي API', 'كيفاش نبدا نتعلم البرمجة؟', 'عطيني تمرين بسيط فبايثون'],
+    food: ['وصفة طاجين ساهلة', 'شنو نطيب اليوم بسرعة؟', 'وصفة حلويات بلا فران'],
+  };
+  const TOPICS = [
+    ['translate', /ترجم|ترجمة|translate|traduire|traduis|tarjem|tarjim/i], ['write', /رسالة|كتب ليا|اكتب|إيميل|ايميل|email|mail|\bcv\b|ecrire|écrire/i],
+    ['summarize', /لخص|تلخيص|résumé|resume|summar/i], ['learn', /شرح|اشرح|درس|تعلم|explain|cours|learn|apprendre/i],
+    ['code', /برمج|كود|api|python|javascript|bug|code\b|html|css/i], ['food', /وصفة|طبخ|نطيب|طاجين|recipe|cuisine|wasfa/i],
+  ];
+  const topicOf = (t) => { for (const [k, r] of TOPICS) if (r.test(t)) return k; return null; };
+  function suggestions() {
+    const out = [], asked = usage._asked || [];
+    const add2 = (t) => { if (t && !out.includes(t) && out.length < 4) out.push(t); };
+    const last = convs.find((c) => c.msgs.length);
+    if (last) add2('كمل: ' + (last.title.length > 22 ? last.title.slice(0, 22) + '…' : last.title));
+    if (memory.length) add2('شنو كتعرف عليا؟');
+    Object.keys(POOL).filter((k) => usage[k] > 0).sort((a, b) => usage[b] - usage[a]).slice(0, 2).forEach((k) => {
+      add2(POOL[k].find((t) => !asked.includes(t)) || POOL[k][0]);
+    });
+    DEFAULTS.forEach(add2);
+    return out;
+  }
   function render() {
     msgsEl.innerHTML = '';
-    if (!history.length) add('bot', 'السلام! أنا جاوبني.\nسولني أي حاجة بالدارجة، ولا مور لتبويب "تحميل" وحط رابط فيديو.');
-    history.forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
+    if (!hist().length) add('bot', 'السلام! أنا جاوبني.\nسولني أي حاجة بالدارجة، ولا مور لتبويب "تحميل" وحط رابط فيديو.');
+    hist().forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
     const chips = $('chips'); chips.innerHTML = '';
-    if (!history.length) SUGGEST.forEach((t) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => send(t); chips.appendChild(b); });
+    if (!hist().length) suggestions().forEach((t) => {
+      const b = document.createElement('button'); b.textContent = t;
+      b.onclick = () => {
+        const lc = convs.find((c) => c.msgs.length && t.startsWith('كمل: '));
+        if (lc) { cur = lc; render(); return; }
+        send(t);
+      };
+      chips.appendChild(b);
+    });
   }
   render();
 
+  function remember(facts) {
+    const added = [];
+    (facts || []).forEach((f) => { if (typeof f === 'string' && f.trim() && !memory.includes(f.trim())) { memory.push(f.trim().slice(0, 200)); added.push(f.trim()); } });
+    memory = memory.slice(-40);
+    return added;
+  }
+
   async function send(text) {
     $('chips').innerHTML = '';
-    history.push({ role: 'user', content: text });
+    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [] }; convs.unshift(cur); }
+    const first = !cur.msgs.length;
+    cur.msgs.push({ role: 'user', content: text });
     add('user', text);
+    const tp = topicOf(text); if (tp) usage[tp] = (usage[tp] || 0) + 1;
+    usage._asked = [text, ...(usage._asked || [])].slice(0, 30);
     const typing = add('bot', 'كنكتب...', 'typing');
     sendBtn.disabled = true;
+    const mine = cur;
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history.slice(-12) }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory }) });
       const j = await r.json();
       typing.remove();
-      if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); history.pop(); }
-      else { history.push({ role: 'assistant', content: j.reply }); add('bot', j.reply); }
+      if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
+      else {
+        mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply);
+        const got = remember(j.memory_add);
+        if (got.length) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'حفظت فالذاكرة: ' + got.join(' · '); msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
+        convs = [mine, ...convs.filter((c) => c !== mine)];
+      }
     } catch (e) {
-      typing.remove(); history.pop();
+      typing.remove(); mine.msgs.pop();
       add('bot', 'ما قدرتش نتصل. تأكد من الأنترنت وعاود. (إلا كان السيرفر نعس، كيحتاج شي 50 ثانية يفيق)', 'err');
     }
+    if (!mine.msgs.length) { convs = convs.filter((c) => c !== mine); if (cur === mine) cur = null; }
     save(); sendBtn.disabled = false; input.focus();
   }
   $('chat-form').addEventListener('submit', (e) => {
@@ -65,7 +132,40 @@
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
   input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
-  $('clear').addEventListener('click', () => { history = []; save(); render(); });
+  $('clear').addEventListener('click', () => { cur = null; render(); });
+
+  // المحادثات والذاكرة (لوحة جانبية)
+  const drawer = $('drawer');
+  const dateStr = (t) => new Date(t).toLocaleDateString('ar-MA', { day: 'numeric', month: 'short' });
+  function renderDrawer() {
+    const cl = $('conv-list'); cl.innerHTML = '';
+    convs.forEach((c) => {
+      const li = document.createElement('li'); if (cur === c) li.className = 'cur';
+      const b = document.createElement('button'); b.className = 'ci';
+      const t = document.createElement('b'); t.textContent = c.title || 'محادثة';
+      const s = document.createElement('small'); s.textContent = dateStr(c.t) + ' · ' + c.msgs.length + ' رسالة';
+      b.appendChild(t); b.appendChild(s);
+      b.onclick = () => { cur = c; render(); closeDrawer(); };
+      const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
+      rm.onclick = () => { convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); renderDrawer(); };
+      li.appendChild(b); li.appendChild(rm); cl.appendChild(li);
+    });
+    const ml = $('mem-list'); ml.innerHTML = '';
+    $('mem-empty').hidden = memory.length > 0; $('mem-clear').hidden = !memory.length;
+    memory.forEach((f, i) => {
+      const li = document.createElement('li');
+      const t = document.createElement('span'); t.className = 'mf'; t.textContent = f;
+      const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
+      rm.onclick = () => { memory.splice(i, 1); save(); renderDrawer(); };
+      li.appendChild(t); li.appendChild(rm); ml.appendChild(li);
+    });
+  }
+  function openDrawer() { renderDrawer(); drawer.hidden = false; }
+  function closeDrawer() { drawer.hidden = true; }
+  $('menu').onclick = openDrawer; $('dclose').onclick = closeDrawer; $('dbg').onclick = closeDrawer;
+  $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
+  $('mem-clear').onclick = () => { memory = []; save(); renderDrawer(); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
 
   // التبويبات
   function tab(name) {
