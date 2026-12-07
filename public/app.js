@@ -205,10 +205,9 @@
     };
     if (synth.addEventListener) synth.addEventListener('voiceschanged', () => {});
   }
-  if (SR) {
-    $('mic').hidden = false;
-    $('mic').onclick = () => {
-      if (recOn && rec) { rec.stop(); return; }
+  function startSR() {
+    if (!SR) return;
+    {
       rec = new SR(); rec.lang = 'ar-MA'; rec.interimResults = true; rec.continuous = false;
       const base = input.value ? input.value.trimEnd() + ' ' : '';
       rec.onstart = () => { recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel(); };
@@ -216,6 +215,51 @@
       rec.onerror = (e) => { if (e.error === 'language-not-supported') { rec.lang = 'ar-SA'; } if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'خاصك تسمح للمتصفح يستعمل الميكروفون.'; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; } };
       rec.onend = () => { recOn = false; $('mic').classList.remove('rec'); input.focus(); };
       try { rec.start(); } catch (e) { recOn = false; }
+    }
+  }
+  // الميكرو الذكي: تسجيل الصوت + Groq Whisper (كيخدم حتى فالآيفون)، وإلى فشل كنرجعو للتعرف ديال المتصفح
+  const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  let mr = null, mrStream = null, mrTimer = null;
+  const micNote = (t) => { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = t; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; };
+  async function startRec() {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) {
+      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) { micNote('خاصك تسمح للمتصفح يستعمل الميكروفون.'); return; }
+      return startSR();
+    }
+    const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    let r;
+    try { r = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+    catch (e) { stream.getTracks().forEach((t) => t.stop()); return startSR(); }
+    const chunks = [];
+    mr = r; mrStream = stream; recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel();
+    r.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    r.onstop = async () => {
+      clearTimeout(mrTimer); recOn = false; $('mic').classList.remove('rec');
+      stream.getTracks().forEach((t) => t.stop()); mr = null;
+      const blob = new Blob(chunks, { type: r.mimeType || mime || 'audio/webm' });
+      if (blob.size < 1500) { input.focus(); return; }
+      const ph = input.placeholder; input.placeholder = 'كنفهم الصوت...'; $('mic').disabled = true;
+      try {
+        const resp = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
+        const j = await resp.json().catch(() => ({}));
+        if (!resp.ok || typeof j.text !== 'string') throw new Error(j.error || 'stt');
+        if (j.text) { input.value = (input.value ? input.value.trimEnd() + ' ' : '') + j.text; input.dispatchEvent(new Event('input')); }
+        else micNote('ما فهمتش شنو قلتي، عاود جرب.');
+      } catch (e) {
+        if (SR) { micNote('الميكرو الذكي ما خدمش، جرب الميكرو العادي.'); } else micNote('الميكرو ما خدمش دابا، عاود جرب من بعد شوية أو كتب.');
+      } finally { input.placeholder = ph; $('mic').disabled = false; input.focus(); }
+    };
+    r.start();
+    mrTimer = setTimeout(() => { try { if (r.state === 'recording') r.stop(); } catch (e) {} }, 30000);
+  }
+  if (canRec || SR) {
+    $('mic').hidden = false;
+    $('mic').onclick = () => {
+      if (mr && mr.state === 'recording') { mr.stop(); return; }
+      if (recOn && rec) { rec.stop(); return; }
+      if (canRec) startRec(); else startSR();
     };
   }
 
@@ -349,6 +393,10 @@
   });
 
   // الوضع الليلي: كيتحفظ فالتليفون، وإلا ما تختارش كيتبع إعدادات التليفون
+  const PALS = ['default', 'ocean', 'sunset', 'rose'];
+  const palSet = (p) => { if (!PALS.includes(p)) p = 'default'; document.documentElement.setAttribute('data-pal', p); try { localStorage.setItem('jawbni-pal', p); } catch (e) {} document.querySelectorAll('#pals button').forEach((b) => { b.classList.toggle('on', b.dataset.p === p); b.setAttribute('aria-pressed', b.dataset.p === p); }); };
+  document.querySelectorAll('#pals button').forEach((b) => { b.onclick = () => palSet(b.dataset.p); });
+  palSet(document.documentElement.getAttribute('data-pal') || 'default');
   const root = document.documentElement, themeBtn = $('theme'), metaTheme = document.querySelector('meta[name=theme-color]');
   const isDark = () => (root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
   function paintTheme() { themeBtn.innerHTML = ic(isDark() ? 'sun' : 'moon'); themeBtn.title = isDark() ? 'الوضع النهاري' : 'الوضع الليلي'; if (metaTheme) metaTheme.content = isDark() ? '#0b1020' : '#e9f0ff'; }
