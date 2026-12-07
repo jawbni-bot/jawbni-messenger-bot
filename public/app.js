@@ -10,7 +10,7 @@
   function add(role, text, cls) {
     const row = document.createElement('div');
     row.className = 'row ' + role;
-    if (role === 'bot') { const av = document.createElement('div'); av.className = 'av'; av.textContent = 'ج'; row.appendChild(av); }
+    if (role === 'bot') { const av = document.createElement('div'); av.className = 'av'; av.innerHTML = '<img class="l-light" src="/logo-light.png" alt=""><img class="l-dark" src="/logo-dark.png" alt="">'; row.appendChild(av); }
     const d = document.createElement('div');
     d.className = 'm' + (cls ? ' ' + cls : '');
     if (cls === 'typing') d.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>';
