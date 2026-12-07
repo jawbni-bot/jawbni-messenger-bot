@@ -2,6 +2,7 @@ const http = require('http');
 const crypto = require('crypto');
 const config = require('./config');
 const { handleMessage } = require('./bot');
+const { handleApi, serveStatic } = require('./web');
 
 function verifySignature(raw, header) {
   if (!config.appSecret) return true; // إلا ما تحطش APP_SECRET ما كنتحققوش (غير للتجريب)
@@ -67,7 +68,9 @@ function createServer(handler) {
       ]).then(([groq, ytdlp, download]) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ groq, ytdlp, download })); });
       return;
     }
-    if (url.pathname === '/' || url.pathname === '/health') { res.writeHead(200); return res.end('جاوبني خدام ✅'); }
+    if (url.pathname === '/health') { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('جاوبني خدام ✅'); }
+    if (url.pathname.startsWith('/api/')) { handleApi(req, res, url).catch((e) => { console.error(e); if (!res.headersSent) { res.writeHead(500); } res.end(); }); return; }
+    if (req.method === 'GET' && serveStatic(req, res, url)) return;
     res.writeHead(404); res.end();
   });
 }
