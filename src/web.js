@@ -26,6 +26,14 @@ function limited(ip, key, max, windowMs = 60000) {
 }
 setInterval(() => { const now = Date.now(); for (const [k, a] of hits) if (!a.some((t) => now - t < 3600000)) hits.delete(k); }, 600000).unref();
 
+// ميزانية البانضة الشهرية (فالذاكرة): كنوقفو التحميلات قبل ما الخدمة المجانية تتسد
+let budgetMonth = new Date().toISOString().slice(0, 7);
+let budgetBytes = 0;
+function budgetLeft() {
+  const m = new Date().toISOString().slice(0, 7);
+  if (m !== budgetMonth) { budgetMonth = m; budgetBytes = 0; }
+  return config.monthlyBudgetMB * 1048576 - budgetBytes;
+}
 const jobs = new Map(); // id -> { status, size, url, error, started }
 const files = new Map(); // id -> { file, dir, size, name, timer }
 let activeDownloads = 0;
@@ -79,6 +87,7 @@ async function handleApi(req, res, url) {
     if (!link || !isSupportedUrl(link)) return json(res, 400, { error: 'الرابط ماشي مدعوم. كندعمو TikTok و YouTube و Instagram و Facebook.' });
     if (activeDownloads >= MAX_ACTIVE) return json(res, 503, { error: 'السيرفر مشغول، عاود جرب من بعد شوية.' });
     // التحميل كيدوز فالخلفية (الفيديوهات الكبار كياخدو دقايق) والواجهة كتسول على الحالة
+    if (budgetLeft() < config.maxVideoMB * 1048576) return json(res, 503, { error: 'سالات الحصة الشهرية ديال التحميل فالخدمة المجانية. عاود فالشهر الجاي.' });
     activeDownloads++;
     const jobId = crypto.randomBytes(12).toString('hex');
     const job = { status: 'running', started: Date.now() };
@@ -87,6 +96,7 @@ async function handleApi(req, res, url) {
     download(link).then((r) => {
       const timer = setTimeout(() => dropFile(jobId), TTL_MS); timer.unref();
       files.set(jobId, { file: r.file, dir: r.dir, size: r.size, timer });
+      budgetBytes += r.size;
       job.status = 'done'; job.size = r.size; job.url = `/api/file/${jobId}`;
     }).catch((e) => {
       console.error('download error:', String(e.message).slice(0, 200));
