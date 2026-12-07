@@ -35,4 +35,34 @@ async function askGroq(userText, fetchImpl = fetch) {
   return out.trim();
 }
 
-module.exports = { askGroq, SYSTEM_PROMPT };
+const WEB_PROMPT = SYSTEM_PROMPT.replace('(الرسالة فماسنجر محدودة)', '(تطبيق شات)');
+
+// نسخة للتطبيق: كتاخد تاريخ المحادثة [{role:'user'|'assistant', content}]
+async function chatGroq(history, fetchImpl = fetch) {
+  if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
+  const msgs = (Array.isArray(history) ? history : [])
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+    .slice(-12)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('رسالة ناقصة');
+  const res = await fetchImpl(config.groqUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
+    body: JSON.stringify({
+      model: config.groqModel,
+      messages: [{ role: 'system', content: WEB_PROMPT }, ...msgs],
+      temperature: 0.7,
+      max_tokens: 1200,
+    }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Groq ${res.status}: ${body.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  const out = data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!out) throw new Error('Groq رجع جواب فارغ');
+  return out.trim();
+}
+
+module.exports = { askGroq, chatGroq, SYSTEM_PROMPT };
