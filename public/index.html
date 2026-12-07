@@ -22,7 +22,7 @@
 <div class="app">
   <header class="glass">
     <div class="brand"><span class="logo">ج</span><div><h1>جاوبني</h1><small id="sub">مساعدك الذكي بالدارجة</small></div></div>
-    <div class="hbtns"><button id="theme" class="icon-btn" title="الوضع الليلي" aria-label="تبديل الوضع الليلي">🌙</button><button id="clear" class="icon-btn" title="محادثة جديدة" aria-label="محادثة جديدة">✨</button></div>
+    <div class="hbtns"><button id="theme" class="icon-btn" title="الوضع الليلي" aria-label="تبديل الوضع الليلي"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button><button id="clear" class="icon-btn" title="محادثة جديدة" aria-label="محادثة جديدة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z"/></svg></button></div>
   </header>
 
   <section id="chat-view" class="view">
@@ -30,13 +30,13 @@
     <div id="chips"></div>
     <form id="chat-form" class="glass composer">
       <textarea id="input" rows="1" placeholder="كتب سؤالك بالدارجة..." enterkeyhint="send"></textarea>
-      <button type="submit" id="send" aria-label="إرسال">➤</button>
+      <button type="submit" id="send" aria-label="إرسال"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
     </form>
   </section>
 
   <section id="dl-view" class="view" hidden>
     <div class="glass card">
-      <div class="big">⬇️</div>
+      <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></div>
       <h2>تحميل الفيديوهات</h2>
       <p>لصق رابط من TikTok أو YouTube أو Instagram أو Facebook وحمّل الفيديو.</p>
       <form id="dl-form">
@@ -49,12 +49,12 @@
   </section>
 
   <nav class="glass tabbar">
-    <button id="tab-chat" class="active"><span>💬</span>شات</button>
-    <button id="tab-dl"><span>⬇️</span>تحميل</button>
+    <button id="tab-chat" class="active"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>شات</button>
+    <button id="tab-dl"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span>تحميل</button>
   </nav>
 </div>
 
-<div id="install" class="glass" hidden><span>زيد جاوبني للشاشة الرئيسية 📲</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق">✕</button></div>
+<div id="install" class="glass" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg> زيد جاوبني للشاشة الرئيسية</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <script src="/app.js"></script>
 </body>
 </html>
