@@ -14,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="جاوبني">
-<script>try{var t=localStorage.getItem("jawbni-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script>try{var t=localStorage.getItem("jawbni-theme");if(t)document.documentElement.setAttribute("data-theme",t);var p=localStorage.getItem("jawbni-pal");if(p)document.documentElement.setAttribute("data-pal",p)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
@@ -67,6 +67,7 @@
 
 <div id="drawer" hidden><div class="dbg" id="dbg"></div><aside class="glass dpanel" role="dialog" aria-label="المحادثات والذاكرة">
   <div class="dh"><h3>المحادثات</h3><button id="dclose" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div id="pals" role="group" aria-label="ألوان التطبيق"><span>الألوان</span><button type="button" data-p="default" aria-label="أخضر بنفسجي"></button><button type="button" data-p="ocean" aria-label="أزرق"></button><button type="button" data-p="sunset" aria-label="برتقالي"></button><button type="button" data-p="rose" aria-label="وردي"></button></div>
   <button id="dnew" class="primary">محادثة جديدة</button>
   <ul id="conv-list"></ul>
   <div class="dh"><h3>الذاكرة</h3><button id="mem-clear" class="lnk">مسح الكل</button></div>
