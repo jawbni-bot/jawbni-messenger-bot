@@ -159,6 +159,7 @@
   var inited = false;
   function init() {
     if (inited) return; inited = true;
+    $('wx-back').onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
     $('wx-q').oninput = search;
     $('wx-form').onsubmit = function (e) { e.preventDefault(); var f = $('wx-res').querySelector('li[data-i]'); if (f) pick(+f.getAttribute('data-i')); };
     $('wx-res').onclick = function (e) { var li = e.target.closest ? e.target.closest('li[data-i]') : null; if (li) pick(+li.getAttribute('data-i')); };
