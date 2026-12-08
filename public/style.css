@@ -208,3 +208,7 @@ textarea:focus-visible,input:focus-visible{outline:none}
 #memtog.on i{background:#fff;inset-inline-start:22px}
 #dl-cancel{color:var(--txt);text-decoration:underline;padding:0 10px}
 #privlink{display:block;text-align:center;margin-top:10px;text-decoration:underline}
+
+/* v25: copy-link next to finished download */
+#dl-status .dlcopy{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;background:var(--glass2);color:var(--txt);border:1px solid var(--line);padding:11px 16px;border-radius:16px;font:inherit;font-weight:500;cursor:pointer;min-height:44px}
+#dl-status .dlcopy .ic{width:16px;height:16px}
