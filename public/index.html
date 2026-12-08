@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
 <script>(function(){try{var m=/iP(?:hone|od|ad).*? OS (\d+)_/.exec(navigator.userAgent),l=(m&&+m[1]<=12)||/[?&]legacy/.test(location.search);if(!l)return;document.documentElement.className+=' legacy-ios nofgap';window.addEventListener('error',function(e){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;font:11px/1.3 sans-serif;padding:4px 8px;direction:ltr';d.textContent='JS: '+(e.message||'')+' @'+(e.lineno||'')+':'+(e.colno||'');(document.body||document.documentElement).appendChild(d)}catch(x){}})}catch(e){}})();</script>
-<link rel="stylesheet" href="/style.css?v=51">
+<link rel="stylesheet" href="/style.css?v=52">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b9c8c"/><stop offset=".5" stop-color="#2f6fd6"/><stop offset="1" stop-color="#6a22d0"/></linearGradient><linearGradient id="jgd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec7b2"/><stop offset=".5" stop-color="#4a7fcb"/><stop offset="1" stop-color="#7b2fef"/></linearGradient></defs></svg>
@@ -34,7 +34,7 @@
   <section id="chat-view" class="view">
     <div id="welcome"><div class="logo" id="wl"></div><h2>مرحبا بيك فجاوبني</h2><p>سولني أي حاجة بالدارجة، ولا صوّر ورقة إدارية وغادي نشرحها ليك.</p></div>
     <div id="msgs" aria-live="polite"></div>
-    <div id="modebar"><button type="button" id="adm" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span id="admtxt">فسرلي ورقة إدارية</span></button><button type="button" id="tts" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg><span id="ttstxt">قراءة الأجوبة</span></button></div>
+    <div id="modebar"><button type="button" id="adm" aria-pressed="false" aria-label="فسرلي ورقة إدارية" title="فسرلي ورقة إدارية"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span id="admtxt">فسرلي ورقة إدارية</span></button><button type="button" id="tts" aria-pressed="false" aria-label="قراءة الأجوبة" title="قراءة الأجوبة" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a9 9 0 0 1 0 12"/></svg><span id="ttstxt">قراءة الأجوبة</span></button></div>
     <div id="chips"></div>
     <div id="attbar" hidden></div>
     <form id="chat-form" class="glass composer">
@@ -102,6 +102,6 @@
 <div id="cfm" hidden><div class="cfb"></div><div class="glass cfd" role="alertdialog" aria-modal="true"><p id="cfm-t"></p><div class="cfr"><button type="button" id="cfm-ok" class="primary"></button><button type="button" id="cfm-no" class="lnk">إلغاء</button></div></div></div>
 
 <div id="install" class="glass" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg> زيد جاوبني للشاشة الرئيسية</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-<script src="/app.js?v=51"></script>
+<script src="/app.js?v=52"></script>
 </body>
 </html>
