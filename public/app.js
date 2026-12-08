@@ -175,7 +175,7 @@
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
   input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
-  $('clear').addEventListener('click', () => { cur = null; render(); });
+  $('clear').addEventListener('click', () => { cur = null; render(); tab('chat'); });
 
   // المحادثات والذاكرة (لوحة جانبية)
   const drawer = $('drawer');
@@ -188,7 +188,7 @@
       const t = document.createElement('b'); t.textContent = c.title || 'محادثة';
       const s = document.createElement('small'); s.textContent = dateStr(c.t) + ' · ' + c.msgs.length + ' رسالة';
       b.appendChild(t); b.appendChild(s);
-      b.onclick = () => { cur = c; render(); closeDrawer(); };
+      b.onclick = () => { cur = c; render(); tab('chat'); closeDrawer(); };
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
       rm.onclick = async () => { if (!(await confirmDlg('تمسح هاد المحادثة؟ ما غاديش ترجع.', 'مسح'))) return; convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); renderDrawer(); };
       li.appendChild(b); li.appendChild(rm); cl.appendChild(li);
@@ -363,13 +363,14 @@
     attBusy = false; attRender();
   };
   $('adm').onclick = () => { adminMode = !adminMode; if (cur) cur.mode = adminMode ? 'admin' : ''; adminUi(); if (adminMode) input.focus(); };
-  $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
+  $('dnew').onclick = () => { cur = null; render(); tab('chat'); closeDrawer(); };
   $('mem-clear').onclick = async () => { if (!(await confirmDlg('تمسح كلشي من الذاكرة؟', 'مسح الكل'))) return; memory = []; save(); renderDrawer(); };
   $('memtog').onclick = () => { memOn = !memOn; try { localStorage.setItem('jawbni-memon', memOn ? '1' : '0'); } catch (e) {} renderDrawer(); render(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
 
   // التبويبات
   function tab(name) {
+    try { closeDrawer(); } catch (e) {}
     $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum';
     $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum');
   }
