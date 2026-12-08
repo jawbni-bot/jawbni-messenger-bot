@@ -281,3 +281,11 @@ html,body{height:100%}
   .row .m{max-width:80%}
   .composer{padding:6px}
 }
+/* منع السكرول الأفقي فالشاشات الصغار + بدائل للخصائص المنطقية (الموقع RTL: start = right) */
+html,body{overflow-x:hidden;max-width:100%}
+#chips{margin-left:0;margin-right:0}
+#dl-view,#sum-view{padding-right:46px}
+#dl-status .dlcopy{margin-right:8px}
+#pals span{margin-left:auto}
+#dl-status a .ic{margin-left:4px}
+#install span .ic{margin-left:6px}
