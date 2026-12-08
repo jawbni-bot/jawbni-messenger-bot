@@ -67,3 +67,8 @@ html,body{overflow-x:hidden;max-width:100%}
 .legacy-ios .ic{width:1em;height:1em}
 .legacy-ios .card{min-height:104px;padding:10px 8px}
 .legacy-ios *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* معاينة الصور فلائحة صور لـ PDF: الصورة كاملة بلا قص */
+li.has-th{padding:8px}
+li .th{width:76px;height:76px;flex:none;object-fit:contain;border-radius:10px;background:rgba(127,127,160,.18);border:1px solid var(--line);display:block}
+.nofgap li.has-th>*+*{margin-right:8px}
+@media (max-width:380px){li .th{width:60px;height:60px}}
