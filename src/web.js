@@ -148,7 +148,7 @@ async function handleApi(req, res, url) {
       if (job.cancelled) { job.status = 'cancelled'; return; }
       job.status = 'error';
       const em = String(e.message);
-      job.error = e.code === 'SLOW' ? 'الموقع ما جاوبش فوقت قصير. تأكد من الرابط وعاود.'
+      job.error = e.code === 'SLOW' ? 'الموقع ما جاوبش فوقت قصير (يوتيوب غالبا كيمنع التحميل من السيرفر). تأكد من الرابط ولا جرب رابط آخر.'
         : /private|login|sign in|confirm you|cookies|bot/i.test(em) ? 'الفيديو خاص، ولا الموقع طالب تسجيل الدخول وما قدرناش نوصلو ليه.'
         : /unavailable|not exist|removed|deleted|not found|404|unable to extract|unsupported url|no video/i.test(em) ? 'الرابط ما كيوري حتى فيديو (غالط ولا تمسح).'
         : /timed out|resolve|network|connection/i.test(em) ? 'السيرفر ما قدرش يوصل للموقع دابا. عاود من بعد.'
