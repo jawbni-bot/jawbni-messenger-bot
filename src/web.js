@@ -119,6 +119,10 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
+    const key = process.env.STATS_KEY || '';
+    const given = String(req.headers['x-stats-key'] || url.searchParams.get('k') || '');
+    const ok = key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
+    if (!ok) return json(res, 404, { error: 'not found' });
     const s = await getStats();
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
@@ -243,6 +247,7 @@ async function handleApi(req, res, url) {
 
 function serveStatic(req, res, url) {
   let p = url.pathname === '/' ? '/index.html' : url.pathname;
+  if (p === '/stats.html') return false;
   const icon = ICONS[p.slice(1)];
   if (icon) {
     res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
