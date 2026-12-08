@@ -194,7 +194,8 @@ async function handleApi(req, res, url) {
     let body;
     try { body = await readJson(req); } catch { return json(res, 400, { error: 'طلب ماشي صحيح' }); }
     const link = extractUrl(String(body.url || ''));
-    if (!link || !isSupportedUrl(link)) return json(res, 400, { error: 'الرابط ماشي مدعوم. كندعمو TikTok و YouTube و Instagram و Facebook.' });
+    if (link) { let h = ''; try { h = new URL(link).hostname; } catch (e) {} if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(h)) return json(res, 400, { error: 'يوتيوب كيمنع التحميل من السيرفر، وهاد الخدمة ما تقدرش تحمل منو. جرب TikTok ولا Instagram ولا Facebook. وإلا بغيتي تعرف شنو فيديو يوتيوب، استعمل تاب "لخص".' }); }
+    if (!link || !isSupportedUrl(link)) return json(res, 400, { error: 'الرابط ماشي مدعوم. كندعمو TikTok و Instagram و Facebook.' });
     if (activeDownloads >= MAX_ACTIVE) return json(res, 503, { error: 'السيرفر مشغول، عاود جرب من بعد شوية.' });
     // التحميل كيدوز فالخلفية (الفيديوهات الكبار كياخدو دقايق) والواجهة كتسول على الحالة
     if (budgetLeft() < config.maxVideoMB * 1048576) return json(res, 503, { error: 'سالات الحصة الشهرية ديال التحميل فالخدمة المجانية. عاود فالشهر الجاي.' });
