@@ -327,3 +327,16 @@ html,body{overflow-x:hidden;max-width:100%}
 .legacy-ios .dbg{background:rgba(5,8,20,.6)}
 .legacy-ios #cfm .cfb,.legacy-ios #install{background:var(--bg2)}
 .legacy-ios .dpanel li,.legacy-ios #hist li{background:var(--glass)}
+/* ===== أزرار عايمة دايرية فالجنب (فسرلي ورقة إدارية + قراءة الأجوبة) ===== */
+#chat-view #modebar,#chat-view:not(.empty) #modebar{position:fixed;left:10px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:25;margin:0;padding:0;height:auto;width:auto;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-flex-wrap:nowrap;flex-wrap:nowrap;overflow:visible;pointer-events:none}
+#chat-view #modebar button,#chat-view:not(.empty) #modebar button{pointer-events:auto;position:relative;width:44px;height:44px;min-height:0;padding:0;margin:0;border-radius:50%;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:var(--glass2);border:1px solid var(--line);color:var(--txt);box-shadow:0 8px 22px rgba(10,10,40,.28),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .15s,box-shadow .15s}
+#chat-view #modebar button+button{margin-top:10px}
+#chat-view #modebar button:active{transform:scale(.92)}
+#chat-view #modebar button svg{width:20px;height:20px}
+#chat-view #modebar button.on{background:linear-gradient(135deg,#2dd4b0,#6366f1);color:#fff;border-color:transparent;box-shadow:0 8px 24px rgba(99,102,241,.55)}
+#admtxt,#ttstxt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#chat-view:not(.empty) #msgs{padding-bottom:12px;scroll-padding-bottom:12px}
+.legacy-ios #chat-view #modebar button{width:36px;height:36px}
+.legacy-ios #chat-view #modebar button svg{width:16px;height:16px}
+.legacy-ios #chat-view #modebar{bottom:104px}
+.legacy-ios #chat-view #modebar button+button{margin-top:8px}
