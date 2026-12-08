@@ -6,6 +6,16 @@
   // المحادثات المحفوظة (فالتليفون) + الذاكرة + إحصائيات الاستعمال للاقتراحات
   const uid = () => Math.random().toString(36).slice(2, 10);
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  // عداد مجهول: معرّف عشوائي فالتليفون، كيتبعت مرة فالنهار
+  try {
+    let did = localStorage.getItem('jawbni-did');
+    if (!did) { did = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => (b % 36).toString(36)).join(''); localStorage.setItem('jawbni-did', did); }
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem('jawbni-ping') !== today) {
+      fetch('/api/ping', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: did }) })
+        .then((r) => { if (r.ok) localStorage.setItem('jawbni-ping', today); }).catch(() => {});
+    }
+  } catch (e) {}
   let convs = load('jawbni-convs', []), memory = load('jawbni-mem', []), usage = load('jawbni-use', {}), cur = null;
   try {
     const old = load('jawbni-history', []);
