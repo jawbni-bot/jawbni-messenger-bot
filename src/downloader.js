@@ -24,7 +24,7 @@ function download(url, opts = {}) {
   const max = `${config.maxVideoMB}M`;
   const args = [
     '--ignore-config', '--no-playlist', '--no-warnings', '--restrict-filenames',
-    '--max-filesize', max, '--socket-timeout', '20',
+    '--max-filesize', max, '--socket-timeout', '10', '--retries', '1', '--extractor-retries', '0',
     '--newline', '--no-simulate', '--progress',
     '--progress-template', 'download:PRG %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s',
     '--print', 'before_dl:TTL %(title)s',
@@ -34,7 +34,10 @@ function download(url, opts = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(config.ytdlp, args, { stdio: ['ignore', 'pipe', 'pipe'] });
     let err = '', title = '', buf = '';
+    if (opts.onChild) opts.onChild(child);
+    let slow = false;
     const timer = setTimeout(() => child.kill('SIGKILL'), config.dlTimeoutMs);
+    const quick = setTimeout(() => { if (!title) { slow = true; child.kill('SIGKILL'); } }, 20000);
     child.stdout.on('data', (d) => {
       buf += d.toString();
       let i;
@@ -49,14 +52,14 @@ function download(url, opts = {}) {
       }
     });
     child.stderr.on('data', (d) => { err = (err + d.toString()).slice(-2000); });
-    child.on('error', (e) => { clearTimeout(timer); cleanup(dir); const x = new Error(e.message); x.code = 'FAILED'; reject(x); });
+    child.on('error', (e) => { clearTimeout(timer); clearTimeout(quick); cleanup(dir); const x = new Error(e.message); x.code = 'FAILED'; reject(x); });
     child.on('close', (code) => {
-      clearTimeout(timer);
+      clearTimeout(timer); clearTimeout(quick);
       const files = (fs.existsSync(dir) ? fs.readdirSync(dir) : []).filter((f) => !/\.(part|ytdl)$/.test(f));
       if (code !== 0 || !files.length) {
         cleanup(dir);
         const e = new Error((err || 'yt-dlp فشل').slice(0, 300));
-        e.code = /larger than max-filesize|File is larger/i.test(err) ? 'TOO_BIG' : 'FAILED';
+        e.code = slow ? 'SLOW' : /larger than max-filesize|File is larger/i.test(err) ? 'TOO_BIG' : 'FAILED';
         return reject(e);
       }
       const file = path.join(dir, files[0]);
