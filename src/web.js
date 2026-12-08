@@ -114,7 +114,9 @@ async function handleApi(req, res, url) {
       const r = await fetch(config.groqUrl.replace('/chat/completions', '/audio/transcriptions'), { method: 'POST', headers: { Authorization: `Bearer ${config.groqKey}` }, body: fd });
       if (!r.ok) { const t = await r.text(); console.error('stt error', r.status, t.slice(0, 200)); return json(res, r.status === 429 ? 429 : 502, { error: r.status === 429 ? 'الميكرو مشغول شوية، عاود بعد دقيقة.' : 'وقع مشكل فالميكرو' }); }
       const j = await r.json();
-      return json(res, 200, { text: String(j.text || '').trim().slice(0, 2000) });
+      let text = String(j.text || '').trim().slice(0, 2000);
+      if (buf.length < 40000 && /نانسي|قنقر|اشتر[كك]وا|ترجمة|المشاهدة|للمشاهدة|subtitle|amara|thank(s| you)/i.test(text)) text = '';
+      return json(res, 200, { text });
     } catch (e) {
       console.error('stt error:', e.message);
       return json(res, 502, { error: 'وقع مشكل فالميكرو' });
