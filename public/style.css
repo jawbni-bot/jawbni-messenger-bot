@@ -319,3 +319,11 @@ html,body{overflow-x:hidden;max-width:100%}
 .legacy-ios .cp,.legacy-ios .acts .cp{min-height:26px;min-width:0;font-size:10px;line-height:1.2}
 .legacy-ios .acts .cp .ic{width:10px;height:10px}
 .legacy-ios .acts .cp>*+*{margin-right:3px}
+/* ===== iOS 12: بلا backdrop-filter، إذن الأسطح الزجاجية كتولي صلبة (الدروار، الهيدر، الشيبس، الكومبوزر) ===== */
+:root.legacy-ios{--glass:#2a2560;--glass2:#363080;--line:rgba(255,255,255,.28)}
+@media (prefers-color-scheme:light){:root.legacy-ios:not([data-theme=dark]){--glass:#f4effd;--glass2:#ffffff;--line:#d6cbef}}
+:root.legacy-ios[data-theme=light]{--glass:#f4effd;--glass2:#ffffff;--line:#d6cbef}
+.legacy-ios .dpanel{background:var(--bg2);background:linear-gradient(160deg,var(--bg1),var(--bg2))}
+.legacy-ios .dbg{background:rgba(5,8,20,.6)}
+.legacy-ios #cfm .cfb,.legacy-ios #install{background:var(--bg2)}
+.legacy-ios .dpanel li,.legacy-ios #hist li{background:var(--glass)}
