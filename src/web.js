@@ -79,6 +79,7 @@ async function getStats() {
   return v;
 }
 
+let sumBusy = 0;
 function json(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(obj));
@@ -128,21 +129,19 @@ async function handleApi(req, res, url) {
     return json(res, 200, s);
   }
   if (req.method === 'POST' && url.pathname === '/api/summarize') {
-    if (limited(ip, 'sum', 6)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    if (limited(ip, 'sum', 4)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    if (sumBusy >= 3) return json(res, 429, { error: 'بزاف د الناس كيلخصو دابا، عاود جرب من بعد شوية.' });
     let body;
-    try { body = await readJson(req, 64 * 1024); } catch { return json(res, 400, { error: 'النص كبير بزاف أو الطلب ماشي صحيح.' }); }
+    try { body = await readJson(req, 4 * 1024); } catch { return json(res, 400, { error: 'الطلب ماشي صحيح.' }); }
+    sumBusy++;
     try {
-      const u = typeof body.url === 'string' ? body.url.trim() : '';
-      const t = typeof body.text === 'string' ? body.text : '';
-      if (!u && !t.trim()) return json(res, 400, { error: 'لصق نص ولا رابط مقال.' });
-      const r = await require('./summarize').summarize(u ? { url: u } : { text: t });
+      const r = await require('./summarize').summarize({ url: typeof body.url === 'string' ? body.url : '' });
       return json(res, 200, r);
     } catch (e) {
       if (e.user) return json(res, 400, { error: e.user });
       console.error('summarize error:', e.message);
-      if (/429/.test(e.message)) return json(res, 429, { error: 'الذكاء الاصطناعي مشغول شوية (الحصة المجانية). عاود جرب من بعد دقيقة.' });
       return json(res, 502, { error: 'وقع مشكل فالتلخيص، عاود جرب.' });
-    }
+    } finally { sumBusy--; }
   }
   if (req.method === 'POST' && url.pathname === '/api/chat') {
     if (limited(ip, 'chat', 15)) return json(res, 429, { error: 'بطئ شوية، بزاف د الرسائل. عاود بعد دقيقة.' });
