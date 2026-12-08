@@ -219,3 +219,9 @@ textarea:focus-visible,input:focus-visible{outline:none}
 #sum-status{margin:12px 0 4px;min-height:22px;color:var(--mut);font-size:14px}
 #sum-out{margin-top:6px;text-align:start}
 #sum-text{white-space:pre-wrap;word-break:break-word;font:inherit;line-height:1.9;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 6px;text-align:start}
+
+/* أزرار الشات عائمة فوق الرسائل (الرسائل كتدوز من تحتها) */
+#chat-view:not(.empty) #modebar{position:relative;z-index:3;margin-top:-48px;height:48px;padding:0 4px 6px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;align-items:flex-end;pointer-events:none;scrollbar-width:none}
+#chat-view:not(.empty) #modebar::-webkit-scrollbar{display:none}
+#chat-view:not(.empty) #modebar button{pointer-events:auto;flex:none;white-space:nowrap;box-shadow:0 6px 18px rgba(20,20,60,.16)}
+#chat-view:not(.empty) #msgs{padding-bottom:58px}
