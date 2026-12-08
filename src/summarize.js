@@ -20,7 +20,7 @@ async function callGemini(model, link) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: PROMPT }] },
       contents: [{ role: 'user', parts: [{ fileData: { fileUri: link } }, { text: 'لخص هاد الفيديو بالدارجة المغربية حسب الشكل المطلوب.' }] }],
-      generationConfig: { temperature: 0.3, maxOutputTokens: 1500 },
+      generationConfig: { temperature: 0.3, maxOutputTokens: 1200, mediaResolution: 'MEDIA_RESOLUTION_LOW' },
     }),
   });
   if (!r.ok) { const b = await r.text().catch(() => ''); throw Object.assign(new Error(`Gemini ${model} ${r.status} ${b.slice(0, 200)}`), { status: r.status }); }
@@ -41,7 +41,8 @@ async function summarize({ url }) {
   }
   if (last && last.status === 429) throw Object.assign(new Error('rate'), { user: 'الحصة المجانية د اليوم ولات مشغولة. عاود جرب من بعد شوية.' });
   if (last && last.status === 403) throw Object.assign(new Error('forbidden'), { user: 'ما قدرناش نوصلو لهاد الفيديو (يمكن خاص، محدود بالعمر، ولا ممنوع). جرب فيديو آخر.' });
-  throw Object.assign(new Error('fail'), { user: 'ما قدرناش نلخصو هاد الفيديو (يمكن طويل بزاف). جرب فيديو آخر.' });
+  if (last && last.status === 400) throw Object.assign(new Error('nocaps'), { user: 'ما قدرناش نلخصو هاد الفيديو حيت ما عندوش ترجمة (كابشن) ولا صوت نقدرو نقراوه. جرب فيديو عندو ترجمة.' });
+  throw Object.assign(new Error('fail'), { user: 'ما قدرناش نلخصو هاد الفيديو دابا (يمكن خاص، ما عندوش ترجمة، ولا الخدمة مشغولة). جرب فيديو آخر ولا عاود من بعد.' });
 }
 
 module.exports = { summarize, isYoutube };
