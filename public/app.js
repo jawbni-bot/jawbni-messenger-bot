@@ -22,6 +22,16 @@
     if (old.length && !convs.length) convs.push({ id: uid(), title: (old[0].content || '').slice(0, 32), t: Date.now(), msgs: old });
     localStorage.removeItem('jawbni-history');
   } catch (e) {}
+  // مسح المحادثات المكررة (نفس السؤال الأول والجواب قصير): كنخلي الأحدث
+  try {
+    const seen = new Set();
+    convs = convs.filter((c) => {
+      const fu = c.msgs && c.msgs[0] && c.msgs[0].role === 'user' ? c.msgs[0].content : null;
+      if (!fu || c.msgs.length > 2) return true;
+      const k = (c.mode || '') + '|' + fu.trim();
+      if (seen.has(k)) return false; seen.add(k); return true;
+    });
+  } catch (e) {}
   let memOn = true;
   try { memOn = localStorage.getItem('jawbni-memon') !== '0'; } catch (e) {}
   const confirmDlg = (msg, okLabel) => new Promise((res) => {
@@ -109,6 +119,8 @@
       b.onclick = () => {
         const lc = convs.find((c) => c.msgs.length && t.startsWith('كمل: '));
         if (lc) { cur = lc; render(); saveLast(); return; }
+        const ex = convs.find((c) => c.msgs.length && c.msgs[0].role === 'user' && c.msgs[0].content.trim() === t.trim());
+        if (ex) { cur = ex; render(); saveLast(); return; }
         send(t);
       };
       chips.appendChild(b);
@@ -147,7 +159,7 @@
 
   async function send(text, images) {
     showChips = false; $('chips').innerHTML = '';
-    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); saveLast(); }
+    if (!cur) { convs = convs.filter((c) => !(c.msgs.length <= 2 && c.msgs[0] && c.msgs[0].role === 'user' && c.msgs[0].content.trim() === text.trim() && (c.mode || '') === (adminMode ? 'admin' : ''))); cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); saveLast(); }
     const first = !cur.msgs.length;
     cur.msgs.push({ role: 'user', content: text });
     $('chat-view').classList.remove('empty');
@@ -175,7 +187,13 @@
     if (!mine.msgs.length) { convs = convs.filter((c) => c !== mine); if (cur === mine) cur = null; }
     save(); sendBtn.disabled = false; input.focus();
   }
+  // نسد قائمة النسخ/واتساب ديال النظام (تحديد النص) إلا تلمس فبلاصة أخرى ولا سكرولا ولا بعتي رسالة
+  const clearSel = () => { try { const sl = window.getSelection(); if (sl && !sl.isCollapsed) sl.removeAllRanges(); } catch (e) {} };
+  msgsEl.addEventListener('scroll', clearSel, { passive: true });
+  document.addEventListener('touchstart', (e) => { if (!e.target.closest || !e.target.closest('.m')) clearSel(); }, { passive: true });
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest || !e.target.closest('.m')) clearSel(); });
   $('chat-form').addEventListener('submit', (e) => {
+    clearSel();
     e.preventDefault();
     let t = input.value.trim();
     if ((!t && !pend.length) || sendBtn.disabled || attBusy) return;
