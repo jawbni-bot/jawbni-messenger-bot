@@ -46,6 +46,39 @@ function dropFile(id) {
   clearTimeout(f.timer); files.delete(id); cleanup(f.dir);
 }
 
+// عداد مجهول: كل جهاز عندو معرّف عشوائي، ما كنسجلو لا IP لا محتوى لا معلومات شخصية
+const CNT = 'https://abacus.jasoncameron.dev';
+const NS = 'jawbni-u7k3q9x2';
+const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(d);
+async function cget(key) {
+  try {
+    const r = await fetch(`${CNT}/get/${NS}/${key}`, { signal: AbortSignal.timeout(6000) });
+    if (r.status === 404) return 0;
+    if (!r.ok) return null;
+    return (await r.json()).value;
+  } catch { return null; }
+}
+async function chit(key) {
+  try { const r = await fetch(`${CNT}/hit/${NS}/${key}`, { signal: AbortSignal.timeout(6000) }); return r.ok; } catch { return false; }
+}
+async function recordPing(id) {
+  const day = dayKey();
+  let isNew = false;
+  if ((await cget(`dev-${id}`)) === 0) { if (await chit(`dev-${id}`)) { await chit('total'); isNew = true; } }
+  if ((await cget(`a-${day}-${id}`)) === 0) { if (await chit(`a-${day}-${id}`)) await chit(`day-${day}`); }
+  return isNew;
+}
+let statsCache = null;
+async function getStats() {
+  if (statsCache && Date.now() - statsCache.t < 60000) return statsCache.v;
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(dayKey(new Date(Date.now() - i * 86400000)));
+  const [total, ...vals] = await Promise.all([cget('total'), ...days.map((d) => cget(`day-${d}`))]);
+  const v = { total, today: vals[0], days: days.map((d, i) => ({ day: d, active: vals[i] })), since: '2026-12-08' };
+  if (total !== null) statsCache = { t: Date.now(), v };
+  return v;
+}
+
 function json(res, code, obj) {
   res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(obj));
@@ -76,6 +109,20 @@ function clientIp(req) {
 
 async function handleApi(req, res, url) {
   const ip = clientIp(req);
+  if (req.method === 'POST' && url.pathname === '/api/ping') {
+    if (limited(ip, 'ping', 6)) return json(res, 429, { ok: false });
+    let b = '';
+    for await (const c of req) { b += c; if (b.length > 500) break; }
+    let id = ''; try { id = String(JSON.parse(b).id || ''); } catch {}
+    if (!/^[a-z0-9]{10,32}$/.test(id)) return json(res, 400, { ok: false });
+    recordPing(id).catch(() => {});
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'GET' && url.pathname === '/api/stats') {
+    const s = await getStats();
+    res.setHeader('cache-control', 'no-store');
+    return json(res, 200, s);
+  }
   if (req.method === 'POST' && url.pathname === '/api/chat') {
     if (limited(ip, 'chat', 15)) return json(res, 429, { error: 'بطئ شوية، بزاف د الرسائل. عاود بعد دقيقة.' });
     let body;
