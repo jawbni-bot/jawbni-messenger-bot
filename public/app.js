@@ -108,7 +108,7 @@
       const b = document.createElement('button'); b.textContent = t;
       b.onclick = () => {
         const lc = convs.find((c) => c.msgs.length && t.startsWith('كمل: '));
-        if (lc) { cur = lc; render(); return; }
+        if (lc) { cur = lc; render(); saveLast(); return; }
         send(t);
       };
       chips.appendChild(b);
@@ -125,6 +125,17 @@
       restoreTab = rs.tab;
     }
   } catch (e) {}
+  // بعد إعادة التحميل: نرجعو لآخر محادثة وتاب مفتوحين
+  if (!restoreTab) {
+    try {
+      const ls = JSON.parse(localStorage.getItem('jawbni-last') || 'null');
+      if (ls) {
+        const lc2 = ls.id && convs.find((c) => c.id === ls.id && c.msgs.length);
+        if (lc2) { cur = lc2; render(); }
+        restoreTab = ls.tab;
+      }
+    } catch (e) {}
+  }
 
   function remember(facts) {
     const added = [];
@@ -136,7 +147,7 @@
 
   async function send(text, images) {
     showChips = false; $('chips').innerHTML = '';
-    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); }
+    if (!cur) { cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); saveLast(); }
     const first = !cur.msgs.length;
     cur.msgs.push({ role: 'user', content: text });
     $('chat-view').classList.remove('empty');
@@ -190,7 +201,7 @@
       b.appendChild(t); b.appendChild(s);
       b.onclick = () => { cur = c; render(); tab('chat'); closeDrawer(); };
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
-      rm.onclick = async () => { if (!(await confirmDlg('تمسح هاد المحادثة؟ ما غاديش ترجع.', 'مسح'))) return; convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); renderDrawer(); };
+      rm.onclick = async () => { if (!(await confirmDlg('تمسح هاد المحادثة؟ ما غاديش ترجع.', 'مسح'))) return; convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); saveLast(); renderDrawer(); };
       li.appendChild(b); li.appendChild(rm); cl.appendChild(li);
     });
     const ml = $('mem-list'); ml.innerHTML = '';
@@ -369,10 +380,14 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
 
   // التبويبات
+  function saveLast() {
+    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : 'chat'; localStorage.setItem('jawbni-last', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
+  }
   function tab(name) {
     try { closeDrawer(); } catch (e) {}
     $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum';
     $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum');
+    saveLast();
   }
   $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum');
   if (restoreTab === 'dl' || restoreTab === 'sum') tab(restoreTab);
