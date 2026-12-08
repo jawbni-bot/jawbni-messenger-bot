@@ -60,9 +60,25 @@
     <div id="hist" class="glass card" hidden><div class="hh"><h3>التحميلات السابقة</h3><button id="hist-clear" class="lnk">مسح الكل</button></div><ul id="hist-list"></ul><p class="small">الملفات كتتمسح من السيرفر من بعد 20 دقيقة، ولكن تقدر تعاود التحميل بضغطة وحدة.</p></div>
   </section>
 
+  <section id="sum-view" class="view" hidden>
+    <div class="glass card">
+      <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+      <h2>لخص بالدارجة</h2>
+      <p>لصق نص ولا رابط مقال، بأي لغة، وغادي نترجمو ونلخصو ليك بالدارجة.</p>
+      <form id="sum-form">
+        <textarea id="sum-in" rows="6" placeholder="لصق النص هنا، ولا رابط مقال (https://...)" maxlength="12000"></textarea>
+        <button type="submit" id="sum-btn" class="primary">لخص</button>
+      </form>
+      <div id="sum-status"></div>
+      <div id="sum-out" hidden><pre id="sum-text" dir="auto"></pre><button type="button" id="sum-copy" class="lnk">نسخ</button></div>
+      <p class="small">كنقراو 12000 حرف بحد أقصى · النص كيتبعت للذكاء الاصطناعي باش يتلخص وما كنحفظوه.</p>
+    </div>
+  </section>
+
   <nav class="glass tabbar">
     <button id="tab-chat" class="active"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span>شات</button>
     <button id="tab-dl"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span>تحميل</button>
+    <button id="tab-sum"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>لخص</button>
   </nav>
 </div>
 
