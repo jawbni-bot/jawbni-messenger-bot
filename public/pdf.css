@@ -46,3 +46,7 @@ li button .ic{width:17px;height:17px}li button:disabled{opacity:.3}
 #res b{display:block;margin-bottom:4px}#res small{color:var(--mut);display:block;margin-bottom:10px;line-height:1.5}
 #res a{display:block;padding:12px;border-radius:14px;background:linear-gradient(90deg,var(--teal),var(--pur));color:#fff;text-decoration:none;font-weight:700;margin-top:6px}
 [hidden]{display:none!important}
+
+/* الوضع النهاري */
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f5f3ff;--txt:#1c1930;--mut:rgba(28,25,48,.62);--glass:rgba(255,255,255,.6);--line:rgba(28,25,48,.14)}}
+:root[data-theme=light]{--bg:#f5f3ff;--txt:#1c1930;--mut:rgba(28,25,48,.62);--glass:rgba(255,255,255,.6);--line:rgba(28,25,48,.14)}
