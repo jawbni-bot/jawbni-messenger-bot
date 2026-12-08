@@ -289,3 +289,17 @@ html,body{overflow-x:hidden;max-width:100%}
 #pals span{margin-left:auto}
 #dl-status a .ic{margin-left:4px}
 #install span .ic{margin-left:6px}
+/* ===== وضع iOS 12 وأقل (legacy-ios): أيقونات وعناصر أصغر ===== */
+.legacy-ios .av{width:14px;height:14px}
+.legacy-ios .ic{width:1em;height:1em}
+.legacy-ios .icon-btn .ic,.legacy-ios #send .ic,.legacy-ios #mic .ic,.legacy-ios #att .ic{width:16px;height:16px}
+.legacy-ios .hbtns .icon-btn{width:30px;height:30px}
+.legacy-ios .hbtns .icon-btn .ic{width:16px;height:16px}
+.legacy-ios .composer .icon-btn,.legacy-ios .composer button{width:34px;height:34px;min-width:34px;min-height:34px}
+.legacy-ios .acts{margin-top:4px;font-size:11px}
+.legacy-ios .acts .ic,.legacy-ios .acts .cp .ic{width:11px;height:11px}
+.legacy-ios .tabbar button .ic,.legacy-ios #dnav button .ic{width:16px;height:16px}
+.legacy-ios .row .m{font-size:14px;padding:8px 11px;line-height:1.5}
+.legacy-ios .row{margin-bottom:2px}
+.legacy-ios .logo{transform:scale(.8)}
+.legacy-ios *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
