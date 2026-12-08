@@ -370,14 +370,13 @@
     e.preventDefault();
     const v = $('sum-in').value.trim(); if (!v) return;
     const st = $('sum-status'), btn = $('sum-btn');
-    btn.disabled = true; st.textContent = 'كنقرا ونلخص...'; $('sum-out').hidden = true;
+    btn.disabled = true; st.textContent = 'كنشوف الفيديو ونلخص... (ممكن ياخد دقيقة)'; $('sum-out').hidden = true;
     try {
-      const isUrl = /^https?:\/\/\S+$/i.test(v);
-      const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(isUrl ? { url: v } : { text: v }) });
+            const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: v }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'وقع مشكل، عاود جرب.');
       $('sum-text').textContent = d.summary; $('sum-out').hidden = false;
-      st.textContent = d.truncated ? 'النص طويل، لخصنا غير الجزء الأول (12000 حرف).' : '';
+      st.textContent = '';
     } catch (err) { st.textContent = err.message; }
     btn.disabled = false;
   };
