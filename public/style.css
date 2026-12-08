@@ -189,3 +189,6 @@ textarea:focus-visible,input:focus-visible{outline:none}
 #pals button[data-p=sunset]{background:linear-gradient(135deg,#ff9a5a,#e0457b)}
 #pals button[data-p=rose]{background:linear-gradient(135deg,#f472b6,#8b5cf6)}
 #pals button.on{border-color:var(--txt)}
+
+/* v19: mic notes as toast (visible on empty chat too) */
+.mictoast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;max-width:min(340px,88vw);box-shadow:0 8px 24px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);line-height:1.6;font-size:13px;color:var(--txt,inherit)}
