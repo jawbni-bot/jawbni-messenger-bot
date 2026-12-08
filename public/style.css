@@ -238,3 +238,11 @@ header{background:none;border:0;box-shadow:none;padding:0 0 4px;margin:0;justify
 #dnav button{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);color:var(--txt);font:inherit;font-size:15px;cursor:pointer}
 #dnav button .ic{width:20px;height:20px;flex:none}
 #dnav button.active{background:linear-gradient(135deg,rgba(45,212,176,.28),rgba(99,102,241,.3));border-color:rgba(124,92,245,.8);font-weight:700}
+
+/* براند مينيمال: غير الحرف ج، ومساحة تحت الرسائل باش ما يتغطاش الذيل */
+.brand>div{display:none}
+.brand .logo{width:34px;height:34px}
+header{min-height:44px}
+.app{height:100dvh}
+#chat-view:not(.empty) #msgs{padding-bottom:84px;scroll-padding-bottom:84px}
+#msgs::after{content:"";flex:none;height:1px}
