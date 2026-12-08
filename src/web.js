@@ -127,6 +127,23 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
+  if (req.method === 'POST' && url.pathname === '/api/summarize') {
+    if (limited(ip, 'sum', 6)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    let body;
+    try { body = await readJson(req, 64 * 1024); } catch { return json(res, 400, { error: 'النص كبير بزاف أو الطلب ماشي صحيح.' }); }
+    try {
+      const u = typeof body.url === 'string' ? body.url.trim() : '';
+      const t = typeof body.text === 'string' ? body.text : '';
+      if (!u && !t.trim()) return json(res, 400, { error: 'لصق نص ولا رابط مقال.' });
+      const r = await require('./summarize').summarize(u ? { url: u } : { text: t });
+      return json(res, 200, r);
+    } catch (e) {
+      if (e.user) return json(res, 400, { error: e.user });
+      console.error('summarize error:', e.message);
+      if (/429/.test(e.message)) return json(res, 429, { error: 'الذكاء الاصطناعي مشغول شوية (الحصة المجانية). عاود جرب من بعد دقيقة.' });
+      return json(res, 502, { error: 'وقع مشكل فالتلخيص، عاود جرب.' });
+    }
+  }
   if (req.method === 'POST' && url.pathname === '/api/chat') {
     if (limited(ip, 'chat', 15)) return json(res, 429, { error: 'بطئ شوية، بزاف د الرسائل. عاود بعد دقيقة.' });
     let body;
