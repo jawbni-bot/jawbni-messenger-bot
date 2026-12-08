@@ -1,5 +1,5 @@
 // Service worker بسيط: كيخبي الواجهة، والـ API كيمشي دايما للشبكة
-const CACHE = 'jawbni-v60';
+const CACHE = 'jawbni-v61';
 const ASSETS = ['/', '/style.css', '/app.js', '/weather.js', '/weather.css', '/privacy.html', '/manifest.webmanifest', '/icon-192.png', '/logo-light.png', '/logo-dark.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
