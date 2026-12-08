@@ -77,3 +77,9 @@
 .wx-fab .wx-back{pointer-events:auto;display:-webkit-inline-flex;display:inline-flex;margin:0;position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:var(--acc);color:#fff;border:0;box-shadow:0 8px 24px rgba(var(--acs),.5);white-space:nowrap}
 .wx-fab .wx-back svg{stroke:#fff}
 #wx-view{padding-bottom:84px}
+/* v62: سهم زجاجي طافي فوق */
+.wx-fab{bottom:auto;left:auto;right:calc(66px + env(safe-area-inset-right));top:calc(13px + env(safe-area-inset-top));width:44px;height:44px;text-align:right}
+.wx-fab .wx-back{position:static;-webkit-transform:none;transform:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;background:var(--glass2);color:var(--txt);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.2);backdrop-filter:blur(16px) saturate(160%);-webkit-backdrop-filter:blur(16px) saturate(160%)}
+.wx-fab .wx-back svg{stroke:currentColor;margin:0;width:22px;height:22px}
+.legacy-ios .wx-fab .wx-back{background:var(--bg2)}
+#wx-view{padding-bottom:12px}
