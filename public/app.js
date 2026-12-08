@@ -414,18 +414,19 @@
 
   // التبويبات
   function saveLast() {
-    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : 'chat'; localStorage.setItem('jawbni-last', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
+    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : 'chat'; localStorage.setItem('jawbni-last', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
   }
   function tab(name) {
     try { closeDrawer(); } catch (e) {}
-    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum';
-    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum');
+    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum'; $('wx-view').hidden = name !== 'wx';
+    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum'); $('tab-wx').classList.toggle('active', name === 'wx');
+    if (name === 'wx' && window.jawbniWx) window.jawbniWx.show();
     saveLast();
   }
-  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum');
-  if (restoreTab === 'dl' || restoreTab === 'sum') tab(restoreTab);
+  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum'); $('tab-wx').onclick = () => tab('wx');
+  if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx') tab(restoreTab);
   $('tab-pdf').onclick = () => {
-    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
+    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
     location.href = '/pdf.html';
   };
 
