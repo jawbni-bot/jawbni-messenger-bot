@@ -246,3 +246,9 @@ header{min-height:44px}
 .app{height:100dvh}
 #chat-view:not(.empty) #msgs{padding-bottom:84px;scroll-padding-bottom:84px}
 #msgs::after{content:"";flex:none;height:1px}
+
+/* الأزرار مجموعين فغلاف زجاجي واحد حدا الشعار */
+header{display:flex;align-items:center;justify-content:space-between;padding:2px 8px;min-height:48px}
+.hbtns{position:static;flex-direction:row;gap:2px;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:3px 4px;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 6px 16px rgba(20,20,60,.14)}
+.hbtns .icon-btn{background:transparent;border:0;box-shadow:none;width:34px;height:34px}
+.hbtns .icon-btn:active{background:var(--glass2)}
