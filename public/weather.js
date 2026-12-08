@@ -50,18 +50,18 @@
     else body = CL;
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' + body + '</svg>';
   }
-  var DESC = { clearsky: 'سما صافية', fair: 'صافية شوية', partlycloudy: 'غيوم متفرقة', cloudy: 'غيوم', fog: 'ضباب' };
+  var DESC = { clearsky: 'السما صافية', fair: 'صافية شوية', partlycloudy: 'شوية د السحاب', cloudy: 'سحاب', fog: 'ضباب' };
   function desc(code) {
     var b = String(code || '').replace(/_(day|night|polartwilight)$/, '');
     if (DESC[b]) return DESC[b];
     var th = /thunder/.test(b) ? ' مع رعد' : '';
     if (/snow/.test(b)) return /light/.test(b) ? 'تلج خفيف' + th : /heavy/.test(b) ? 'تلج بزاف' + th : 'تلج' + th;
     if (/sleet/.test(b)) return 'شتا وتلج' + th;
-    if (/showers/.test(b)) return /heavy/.test(b) ? 'زخات قوية د الشتا' + th : /light/.test(b) ? 'زخات خفيفة' + th : 'زخات د الشتا' + th;
+    if (/showers/.test(b)) return /heavy/.test(b) ? 'شتا قوية بالزخات' + th : /light/.test(b) ? 'شتا خفيفة بالزخات' + th : 'شتا بالزخات' + th;
     if (/rain|drizzle/.test(b)) return /heavy/.test(b) ? 'شتا قوية' + th : /light/.test(b) ? 'شتا خفيفة' + th : 'شتا' + th;
-    return 'غيوم';
+    return 'سحاب';
   }
-  var DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var DAYS = ['الحد', 'التنين', 'التلات', 'لاربعا', 'الخميس', 'الجمعة', 'السبت'];
   function ymd(d) { return d.date; }
   function dayName(date, i) {
     if (i === 0) return 'اليوم'; if (i === 1) return 'غدا';
@@ -72,7 +72,7 @@
     catch (e) { var d = new Date(ts + 3600e3); return ('0' + d.getUTCHours()).slice(-2) + ':00'; }
   }
   var N = function (x) { return String(x).replace('-', '\u2212'); };
-  function rainTxt(mm) { return mm >= 0.3 ? 'مطر' : ''; }
+  function rainTxt(mm) { return mm >= 0.3 ? 'شتا' : ''; }
 
   function renderChips() {
     var h = '';
@@ -97,18 +97,18 @@
   function verdict(d) {
     var c = d.cur, L = [], i, rainIdx = -1, h = d.hourly;
     for (i = 0; i < Math.min(h.length, 12); i++) { if (h[i].rain >= 0.3 || /rain|sleet|snow|drizzle|showers|thunder/.test(h[i].sym)) { rainIdx = i; break; } }
-    if (rainIdx === 0) L.push(['rain', 'كتشتي دابا، خود معاك المظلة']);
-    else if (rainIdx > 0) L.push(['rain', 'غادي تشتي من بعد ' + (rainIdx === 1 ? 'ساعة' : rainIdx === 2 ? 'ساعتين' : rainIdx + ' ساعات') + '، خود معاك المظلة']);
-    else if (d.daily[1] && d.daily[1].rain >= 1) L.push(['rain', 'ما غاديش تشتي دابا، ولكن غدا غادي تشتي']);
+    if (rainIdx === 0) L.push(['rain', 'كتشتي دابا، خود معاك المضلة']);
+    else if (rainIdx > 0) L.push(['rain', 'غادي تشتي من بعد ' + (rainIdx === 1 ? 'ساعة' : rainIdx === 2 ? 'جوج د الساعات' : rainIdx + ' د الساعات') + '، خود المضلة معاك']);
+    else if (d.daily[1] && d.daily[1].rain >= 1) L.push(['rain', 'دابا ما كتشتيش، ولكن غدا غادي تشتي']);
     else L.push(['ok', 'ما غاديش تشتي فهاد الساعات']);
     var f = c.feels;
-    if (f <= 8) L.push(['cold', 'برد بزاف، لبس ثقيل']);
-    else if (f <= 14) L.push(['cold', 'برد، خود معاك جاكيط']);
-    else if (f <= 19) L.push(['mild', 'الجو فاتر، سويتر خفيف يكفي']);
+    if (f <= 8) L.push(['cold', 'بارد بزاف، لبس مزيان']);
+    else if (f <= 14) L.push(['cold', 'بارد، خود معاك جاكيطة']);
+    else if (f <= 19) L.push(['mild', 'الجو معتدل شوية، شي جاكيطة خفيفة وصافي']);
     else if (f <= 26) L.push(['good', 'الجو زوين']);
-    else if (f <= 32) L.push(['hot', 'سخون، لبس خفيف وشرب الما']);
+    else if (f <= 32) L.push(['hot', 'سخون، لبس خفيف وشرب الما بزاف']);
     else L.push(['hot', 'سخون بزاف، بعد من الشمس وشرب الما بزاف']);
-    if (c.wind >= 45) L.push(['wind', 'الريح قوية، حذر فالطريق']);
+    if (c.wind >= 45) L.push(['wind', 'الريح قوية، دير بالك فالطريق']);
     return L;
   }
   function render(d) {
@@ -133,10 +133,10 @@
       '<div><div class="in"><span>كيحس بيه بحال</span><b>' + N(Math.round(c.feels)) + '°</b></div></div>' +
       '<div><div class="in"><span>الريح</span><b>' + c.wind + ' كم/س</b></div></div>' +
       '<div><div class="in"><span>الرطوبة</span><b>' + c.hum + '%</b></div></div>' +
-      '<div><div class="in"><span>الغيوم</span><b>' + c.cloud + '%</b></div></div>' +
-      '<div><div class="in"><span>مطر هاد الساعة</span><b>' + c.rain + ' ملم</b></div></div>' +
+      '<div><div class="in"><span>السحاب</span><b>' + c.cloud + '%</b></div></div>' +
+      '<div><div class="in"><span>شتا هاد الساعة</span><b>' + c.rain + ' ملم</b></div></div>' +
       '<div><div class="in"><span>24 ساعة الجايين</span><b>' + N(Math.round(Math.min.apply(null, a))) + '° / ' + N(Math.round(Math.max.apply(null, a))) + '°</b></div></div></div>' +
-      '<p class="wx-credit">«كيحس بيه» تقريبي · ملم = كمية المطر</p></div>' +
+      '<p class="wx-credit">«كيحس بيه» تقريبي · ملم = كمية الشتا</p></div>' +
       '<p class="wx-credit" dir="ltr">Data: MET Norway / yr.no</p>';
     $('wx-body').innerHTML = h;
     $('wx-tog').onclick = function () { var m = $('wx-more'); m.hidden = !m.hidden; this.textContent = m.hidden ? 'تفاصيل أكثر' : 'خبي التفاصيل'; };
