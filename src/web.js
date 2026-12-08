@@ -108,6 +108,7 @@ function clientIp(req) {
   return (xf ? String(xf).split(',')[0].trim() : req.socket.remoteAddress) || 'x';
 }
 
+let ttsBusy = 0;
 async function handleApi(req, res, url) {
   const ip = clientIp(req);
   if (req.method === 'POST' && url.pathname === '/api/ping') {
@@ -161,6 +162,22 @@ async function handleApi(req, res, url) {
       if (/Groq 429/.test(e.message)) return json(res, 429, { error: 'الذكاء الاصطناعي مشغول شوية (الحصة المجانية). عاود جرب من بعد دقيقة.' });
       return json(res, 502, { error: 'وقع مشكل فالذكاء الاصطناعي، عاود جرب.', detail: String(e.message).slice(0, 1200) });
     }
+  }
+  if (req.method === 'POST' && url.pathname === '/api/tts') {
+    if (limited(ip, 'tts', 12)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    if (ttsBusy >= 2) return json(res, 429, { error: 'القراءة مشغولة شوية، عاود جرب.' });
+    let body;
+    try { body = await readJson(req, 8 * 1024); } catch { return json(res, 400, { error: 'الطلب ماشي صحيح.' }); }
+    ttsBusy++;
+    try {
+      const buf = await require('./tts').synth(typeof body.text === 'string' ? body.text : '');
+      res.writeHead(200, { 'content-type': 'audio/mpeg', 'content-length': buf.length, 'cache-control': 'private, max-age=3600' });
+      return res.end(buf);
+    } catch (e) {
+      if (e.user) return json(res, 400, { error: e.user });
+      console.error('tts error:', e.message);
+      return json(res, 502, { error: 'وقع مشكل فالصوت.' });
+    } finally { ttsBusy--; }
   }
   if (req.method === 'POST' && url.pathname === '/api/stt') {
     if (limited(ip, 'stt', 10)) return json(res, 429, { error: 'بزاف د التسجيلات، عاود بعد دقيقة.' });
