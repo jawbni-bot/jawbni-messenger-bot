@@ -360,10 +360,28 @@
 
   // التبويبات
   function tab(name) {
-    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl';
-    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl');
+    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum';
+    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum');
   }
-  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl');
+  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum');
+
+  // التلخيص بالدارجة
+  $('sum-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const v = $('sum-in').value.trim(); if (!v) return;
+    const st = $('sum-status'), btn = $('sum-btn');
+    btn.disabled = true; st.textContent = 'كنقرا ونلخص...'; $('sum-out').hidden = true;
+    try {
+      const isUrl = /^https?:\/\/\S+$/i.test(v);
+      const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(isUrl ? { url: v } : { text: v }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'وقع مشكل، عاود جرب.');
+      $('sum-text').textContent = d.summary; $('sum-out').hidden = false;
+      st.textContent = d.truncated ? 'النص طويل، لخصنا غير الجزء الأول (12000 حرف).' : '';
+    } catch (err) { st.textContent = err.message; }
+    btn.disabled = false;
+  };
+  $('sum-copy').onclick = async () => { try { await navigator.clipboard.writeText($('sum-text').textContent); $('sum-copy').textContent = 'تنسخ ✓'; } catch (e) { $('sum-copy').textContent = 'ما تنسخش'; } setTimeout(() => { $('sum-copy').textContent = 'نسخ'; }, 1500); };
 
   // التحميل: الجودة + شريط التقدم + سجل التحميلات (فالتليفون)
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
