@@ -118,9 +118,6 @@ async function handleApi(req, res, url) {
     recordPing(id).catch(() => {});
     return json(res, 200, { ok: true });
   }
-  if (req.method === 'GET' && url.pathname === '/api/yttest' && process.env.STATS_KEY && url.searchParams.get('k') === process.env.STATS_KEY) {
-    return json(res, 200, await require('./yttest')());
-  }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
     const key = process.env.STATS_KEY || '';
     const given = String(req.headers['x-stats-key'] || url.searchParams.get('k') || '');
