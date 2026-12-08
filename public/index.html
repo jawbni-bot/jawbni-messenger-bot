@@ -51,6 +51,7 @@
       <form id="dl-form">
         <input id="url" type="url" inputmode="url" dir="ltr" placeholder="https://..." required>
         <button type="submit" id="dl-btn" class="primary">حمّل</button>
+        <button type="button" id="dl-cancel" class="lnk" hidden>إلغاء</button>
       </form>
       <div id="dl-prog" hidden><div class="bar"><i></i></div><small></small></div>
       <div id="dl-status"></div>
@@ -69,13 +70,17 @@
   <div class="dh"><h3>المحادثات</h3><button id="dclose" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div id="pals" role="group" aria-label="ألوان التطبيق"><span>الألوان</span><button type="button" data-p="default" aria-label="أخضر بنفسجي"></button><button type="button" data-p="ocean" aria-label="أزرق"></button><button type="button" data-p="sunset" aria-label="برتقالي"></button><button type="button" data-p="rose" aria-label="وردي"></button></div>
   <p class="small" id="mic-priv">الميكرو الذكي: الصوت كيتبعت لـ Groq باش يتحول لنص. ما كنحفظوه حنا، وGroq عادة ما كيحتافظش بيه.</p>
+  <div id="memsw"><span>الذاكرة</span><button type="button" id="memtog" role="switch" aria-checked="true" aria-label="تشغيل أو إيقاف الذاكرة"><i></i></button></div>
   <button id="dnew" class="primary">محادثة جديدة</button>
   <ul id="conv-list"></ul>
   <div class="dh"><h3>الذاكرة</h3><button id="mem-clear" class="lnk">مسح الكل</button></div>
   <p class="small" id="mem-empty">ما كنعرف حتى شي حاجة عليك مازال. قول ليا سميتك ولا شنو كتخدم وغادي نحفظها.</p>
   <ul id="mem-list"></ul>
   <p class="small">الذاكرة والمحادثات كيتحفظو غير فتليفونك. ممكن تمسح أي حاجة فيهم.</p>
+  <a class="lnk" id="privlink" href="/privacy.html">الخصوصية والشروط</a>
 </aside></div>
+
+<div id="cfm" hidden><div class="cfb"></div><div class="glass cfd" role="alertdialog" aria-modal="true"><p id="cfm-t"></p><div class="cfr"><button type="button" id="cfm-ok" class="primary"></button><button type="button" id="cfm-no" class="lnk">إلغاء</button></div></div></div>
 
 <div id="install" class="glass" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg> زيد جاوبني للشاشة الرئيسية</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <script src="/app.js"></script>
