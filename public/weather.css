@@ -73,3 +73,7 @@
 .wx-h .r{color:var(--acc1);font-weight:700}
 .wx-back{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;align-self:flex-start;margin:4px 0 2px;background:var(--glass2);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:0 14px;min-height:44px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .wx-back svg{width:20px;height:20px;margin-left:8px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wx-fab{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center;z-index:40;pointer-events:none;-webkit-flex:none;flex:none;height:0}
+.wx-fab .wx-back{pointer-events:auto;display:-webkit-inline-flex;display:inline-flex;margin:0;position:absolute;left:50%;bottom:0;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:var(--acc);color:#fff;border:0;box-shadow:0 8px 24px rgba(var(--acs),.5);white-space:nowrap}
+.wx-fab .wx-back svg{stroke:#fff}
+#wx-view{padding-bottom:84px}
