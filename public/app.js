@@ -220,7 +220,7 @@
   // الميكرو الذكي: تسجيل الصوت + Groq Whisper (كيخدم حتى فالآيفون)، وإلى فشل كنرجعو للتعرف ديال المتصفح
   const canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   let mr = null, mrStream = null, mrTimer = null;
-  const micNote = (t) => { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = t; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; };
+  const micNote = (t) => { const n = document.createElement('div'); n.className = 'memnote mictoast'; n.textContent = t; document.body.appendChild(n); setTimeout(() => n.remove(), 7000); };
   async function startRec() {
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
