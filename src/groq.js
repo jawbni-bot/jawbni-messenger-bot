@@ -104,7 +104,7 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
 }
 
 // كتستخرج معلومات دايمة على المستعمل من رسالتو (الإسم، المدينة، الخدمة...) باش التطبيق يفكرها
-const MEM_TRIGGER = /(سميتي|اسمي|إسمي|أنا |انا |كنسكن|كنخدم|كنقرا|كنقرى|عندي|عندنا|ديالي|تفكر|تفكّر|حفظ|ما تنساش|ماتنساش|smiti|smiyti|ana |kansken|kan5dem|kankhdem|kan9ra|3ndi|3andi|tfakkar|tfeker|7fad|remember|my name|i am|i'm |i live|i work|je suis|j'habite|je travaille|je m'appelle)/i;
+const MEM_TRIGGER = /(عقل|عقلي|فكرني|فكر |مفضل|المفضل|لوني|اللون|كنحب|كنبغي|كيعجبني|كيعجبني|بغيت نعيطو|عيط ليا|سميني|favorite|favourite|colou?r|call me|i love|i like|love |like |سميتي|اسمي|إسمي|أنا |انا |كنسكن|كنخدم|كنقرا|كنقرى|عندي|عندنا|ديالي|تفكر|تفكّر|حفظ|ما تنساش|ماتنساش|smiti|smiyti|ana |kansken|kan5dem|kankhdem|kan9ra|3ndi|3andi|tfakkar|tfeker|7fad|remember|my name|i am|i'm |i live|i work|je suis|j'habite|je travaille|je m'appelle)/i;
 
 async function extractFacts(userText, memory = [], fetchImpl = fetch) {
   const mem = cleanMemory(memory);
