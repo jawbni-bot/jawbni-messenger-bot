@@ -8,6 +8,7 @@ const { download, cleanup, QUALITIES } = require('./downloader');
 const { extractUrl, isSupportedUrl } = require('./links');
 
 const ICONS = require('./icons');
+const { getWeather } = require('./weather');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -128,6 +129,17 @@ async function handleApi(req, res, url) {
     const s = await getStats();
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
+  }
+  if (req.method === 'GET' && url.pathname === '/api/weather') {
+    if (limited(ip, 'wx', 40)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const d = await getWeather(url.searchParams.get('lat'), url.searchParams.get('lon'));
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, d);
+    } catch (e) {
+      if (e.code === 400) return json(res, 400, { error: 'مكان ماشي فالمغرب' });
+      return json(res, 502, { error: 'الطقس ما جاش دابا، عاود جرب من بعد.' });
+    }
   }
   if (req.method === 'POST' && url.pathname === '/api/summarize') {
     if (limited(ip, 'sum', 4)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
