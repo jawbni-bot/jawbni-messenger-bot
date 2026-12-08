@@ -50,3 +50,17 @@ li button .ic{width:17px;height:17px}li button:disabled{opacity:.3}
 /* الوضع النهاري */
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#f5f3ff;--txt:#1c1930;--mut:rgba(28,25,48,.62);--glass:rgba(255,255,255,.6);--line:rgba(28,25,48,.14)}}
 :root[data-theme=light]{--bg:#f5f3ff;--txt:#1c1930;--mut:rgba(28,25,48,.62);--glass:rgba(255,255,255,.6);--line:rgba(28,25,48,.14)}
+/* بدائل سفاري القديم (iOS 12): inset وgap */
+.bg{top:0;right:0;bottom:0;left:0}
+html,body{overflow-x:hidden;max-width:100%}
+.nofgap header>*+*{margin-right:12px}
+.nofgap .card>*+*{margin-top:6px}
+.nofgap .link>*+*{margin-right:4px}
+.nofgap .drop>*+*{margin-top:4px}
+.nofgap ul>li+li{margin-top:8px}
+.nofgap li>*+*{margin-right:8px}
+.nofgap #opts>*+*{margin-top:10px}
+.nofgap .opt label>*+*{margin-right:8px}
+.nofgap .grid{display:block;overflow:hidden;margin:0 -6px}
+.nofgap .grid>*{float:right;width:calc(50% - 12px);margin:6px}
+@media (max-width:380px){.wrap{padding-left:10px;padding-right:10px}.card{min-height:112px;padding:12px 8px}}
