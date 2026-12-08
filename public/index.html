@@ -63,15 +63,15 @@
   <section id="sum-view" class="view" hidden>
     <div class="glass card">
       <div class="big"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
-      <h2>لخص بالدارجة</h2>
-      <p>لصق نص ولا رابط مقال، بأي لغة، وغادي نترجمو ونلخصو ليك بالدارجة.</p>
+      <h2>لخص فيديو يوتيوب</h2>
+      <p>لصق رابط فيديو من يوتيوب، بأي لغة، وغادي نلخصو ليك بالدارجة.</p>
       <form id="sum-form">
-        <textarea id="sum-in" rows="6" placeholder="لصق النص هنا، ولا رابط مقال (https://...)" maxlength="12000"></textarea>
+        <input id="sum-in" type="url" inputmode="url" dir="ltr" placeholder="https://youtube.com/watch?v=..." required>
         <button type="submit" id="sum-btn" class="primary">لخص</button>
       </form>
       <div id="sum-status"></div>
       <div id="sum-out" hidden><pre id="sum-text" dir="auto"></pre><button type="button" id="sum-copy" class="lnk">نسخ</button></div>
-      <p class="small">كنقراو 12000 حرف بحد أقصى · النص كيتبعت للذكاء الاصطناعي باش يتلخص وما كنحفظوه.</p>
+      <p class="small">فيديوهات عامة فقط · الفيديوهات الطويلة كتاخد شي دقيقة · الرابط كيتبعت لـ Google باش يتلخص الفيديو، وما كنحفظوش.</p>
     </div>
   </section>
 
