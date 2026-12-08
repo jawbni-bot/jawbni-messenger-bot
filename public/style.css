@@ -303,3 +303,19 @@ html,body{overflow-x:hidden;max-width:100%}
 .legacy-ios .row{margin-bottom:2px}
 .legacy-ios .logo{transform:scale(.8)}
 .legacy-ios *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+/* ===== إصلاح iOS 12: الرسايل كتتكدس لأن عناصر flex عمودي كيتقلصو، والنص كيخرج من الفقاعة ===== */
+#msgs{-webkit-flex:1 1 0%;flex:1 1 0%;min-height:0;-webkit-overflow-scrolling:touch}
+#msgs>*{-webkit-flex:none;flex:none;-webkit-flex-shrink:0;flex-shrink:0}
+.row{-webkit-flex:none;flex:none;width:100%;max-width:100%;box-sizing:border-box;min-height:-webkit-min-content;min-height:min-content}
+.row .m{min-width:0;-webkit-flex:0 1 auto;flex:0 1 auto;box-sizing:border-box;overflow-wrap:break-word;word-wrap:break-word;word-break:break-word;-webkit-hyphens:auto}
+.row .m *{max-width:100%;overflow-wrap:break-word;word-wrap:break-word}
+.row .m pre,.row .m code{white-space:pre-wrap;word-break:break-all}
+.view{-webkit-flex:1 1 0%;flex:1 1 0%;min-height:0}
+.legacy-ios .row{animation:none}
+.legacy-ios .row .m{max-width:78%}
+/* صف نسخ/واتساب أصغر فـ iOS القديم فقط */
+.legacy-ios .acts{margin-top:2px}
+.legacy-ios .acts>*+*{margin-right:10px}
+.legacy-ios .cp,.legacy-ios .acts .cp{min-height:26px;min-width:0;font-size:10px;line-height:1.2}
+.legacy-ios .acts .cp .ic{width:10px;height:10px}
+.legacy-ios .acts .cp>*+*{margin-right:3px}
