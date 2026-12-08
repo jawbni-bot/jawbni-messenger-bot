@@ -252,3 +252,32 @@ header{display:flex;align-items:center;justify-content:space-between;padding:2px
 .hbtns{position:static;flex-direction:row;gap:2px;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:3px 4px;backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);box-shadow:0 6px 16px rgba(20,20,60,.14)}
 .hbtns .icon-btn{background:transparent;border:0;box-shadow:none;width:34px;height:34px}
 .hbtns .icon-btn:active{background:var(--glass2)}
+
+/* ===== سفاري القديم (iOS 12 / iPhone 6): بدائل لـ inset و gap و dvh ===== */
+.bg,#drawer,.dbg,#cfm,#cfm .cfb{top:0;right:0;bottom:0;left:0}
+#install{left:16px;right:16px}
+#memtog i{right:2px}#memtog.on i{right:22px}
+#attbar .th button{right:2px}
+html,body{height:100%}
+.app{min-height:0}
+/* gap د flex ما كاينش فسفاري <14.5: مارجنات بحالو (الموقع RTL: الطفل التاني كيجي على اليسار) */
+.nofgap .brand>*+*,.nofgap .row.user>*+*,.nofgap .composer>*+*,.nofgap #dl-form>*+*,.nofgap #hist li>*+*,.nofgap .dpanel li>*+*,.nofgap #adm>*+*,.nofgap #tts>*+*,.nofgap #attbar>*+*,.nofgap #pals>*+*,.nofgap #chips>*+*{margin-right:8px}
+.nofgap .tabbar>*+*{margin-right:6px}
+.nofgap .acts>*+*{margin-right:14px}
+.nofgap .hbtns>*+*{margin-right:2px}
+.nofgap .acts .cp>*+*,.nofgap #dnav button>*+*{margin-right:6px}
+.nofgap .row.bot>*+*{margin-right:0;margin-left:8px}
+.nofgap #quals>*{margin:3px}
+.nofgap #msgs>*+*{margin-top:12px}
+.nofgap #hist ul>*+*,.nofgap .dpanel>*+*{margin-top:8px}
+.nofgap .dpanel ul>*+*{margin-top:6px}
+.nofgap #welcome>*+*{margin-top:10px}
+.nofgap #cfm .cfr>*+*{margin-top:4px}
+.nofgap #sum-form>*+*{margin-top:10px}
+.nofgap #hist li>*+*{margin-right:6px}
+.nofgap .dpanel li>*+*{margin-right:4px}
+@media (max-width:380px){
+  .app{padding-left:8px;padding-right:8px}
+  .row .m{max-width:80%}
+  .composer{padding:6px}
+}
