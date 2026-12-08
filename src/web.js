@@ -87,7 +87,7 @@ async function handleApi(req, res, url) {
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
       const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images);
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
-      const facts = !admin && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
+      const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
@@ -137,18 +137,31 @@ async function handleApi(req, res, url) {
     const job = { status: 'running', started: Date.now(), progress: 0, quality };
     jobs.set(jobId, job);
     const jt = setTimeout(() => jobs.delete(jobId), TTL_MS + 3600000); jt.unref();
-    download(link, { quality, onProgress: (p) => { job.progress = p; }, onTitle: (t) => { job.title = t; } }).then((r) => {
+    download(link, { quality, onChild: (c) => { job.child = c; }, onProgress: (p) => { job.progress = p; }, onTitle: (t) => { job.title = t; } }).then((r) => {
+      if (job.cancelled) { dropFile(jobId); return; }
       const timer = setTimeout(() => dropFile(jobId), TTL_MS); timer.unref();
       files.set(jobId, { file: r.file, dir: r.dir, size: r.size, ext: r.ext, timer });
       budgetBytes += r.size;
       job.status = 'done'; job.progress = 100; job.ext = r.ext; job.size = r.size; job.url = `/api/file/${jobId}`;
     }).catch((e) => {
       console.error('download error:', String(e.message).slice(0, 200));
+      if (job.cancelled) { job.status = 'cancelled'; return; }
       job.status = 'error';
-      job.error = e.code === 'TOO_BIG' ? `الفيديو كبير بزاف (الحد ${config.maxVideoMB} ميغا).`
+      const em = String(e.message);
+      job.error = e.code === 'SLOW' ? 'الموقع ما جاوبش فوقت قصير. تأكد من الرابط وعاود.'
+        : /private|login|sign in|confirm you|cookies|bot/i.test(em) ? 'الفيديو خاص، ولا الموقع طالب تسجيل الدخول وما قدرناش نوصلو ليه.'
+        : /unavailable|not exist|removed|deleted|not found|404|unable to extract|unsupported url|no video/i.test(em) ? 'الرابط ما كيوري حتى فيديو (غالط ولا تمسح).'
+        : /timed out|resolve|network|connection/i.test(em) ? 'السيرفر ما قدرش يوصل للموقع دابا. عاود من بعد.'
+        : e.code === 'TOO_BIG' ? `الفيديو كبير بزاف (الحد ${config.maxVideoMB} ميغا).`
         : 'ما قدرتش نحمل هاد الفيديو. تأكد أن الرابط عام (ماشي خاص)، ولا عاود جرب من بعد.';
     }).finally(() => { activeDownloads--; });
     return json(res, 202, { job: jobId });
+  }
+  const cm = url.pathname.match(/^\/api\/job\/([a-f0-9]{24})\/cancel$/);
+  if (req.method === 'POST' && cm) {
+    const j = jobs.get(cm[1]);
+    if (j && j.status === 'running') { j.cancelled = true; j.status = 'cancelled'; try { j.child && j.child.kill('SIGKILL'); } catch {} }
+    return json(res, 200, { ok: true });
   }
   const jm = url.pathname.match(/^\/api\/job\/([a-f0-9]{24})$/);
   if (req.method === 'GET' && jm) {
