@@ -233,11 +233,20 @@
     try { r = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
     catch (e) { stream.getTracks().forEach((t) => t.stop()); return startSR(); }
     const chunks = [];
+    let peak = 0, t0 = Date.now(), ac = null, an = null, pt = null;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); an = ac.createAnalyser(); an.fftSize = 1024;
+      ac.createMediaStreamSource(stream).connect(an); const d = new Uint8Array(an.fftSize);
+      pt = setInterval(() => { an.getByteTimeDomainData(d); let m = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i] - 128) / 128; if (v > m) m = v; } if (m > peak) peak = m; }, 80);
+    } catch (e) { peak = 1; }
+    if (!localStorage.getItem('jawbni-micnote')) { try { localStorage.setItem('jawbni-micnote', '1'); } catch (e) {} micNote('الصوت كيتبعت لـ Groq باش يتحول لنص. ما كنحفظوه حنا، وGroq عادة ما كيحتافظش بيه.'); }
     mr = r; mrStream = stream; recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel();
     r.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     r.onstop = async () => {
       clearTimeout(mrTimer); recOn = false; $('mic').classList.remove('rec');
       stream.getTracks().forEach((t) => t.stop()); mr = null;
+      clearInterval(pt); try { ac && ac.close(); } catch (e) {}
+      if (Date.now() - t0 < 700 || peak < 0.03) { micNote('ما سمعت والو، قرب الميكرو وعاود.'); input.focus(); return; }
       const blob = new Blob(chunks, { type: r.mimeType || mime || 'audio/webm' });
       if (blob.size < 1500) { input.focus(); return; }
       const ph = input.placeholder; input.placeholder = 'كنفهم الصوت...'; $('mic').disabled = true;
