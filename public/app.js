@@ -115,6 +115,16 @@
     });
   }
   render();
+  // رجوع من صفحة PDF: نرجعو للمحادثة والتاب اللي كانو مفتوحين
+  let restoreTab = null;
+  try {
+    const rs = JSON.parse(sessionStorage.getItem('jawbni-restore') || 'null'); sessionStorage.removeItem('jawbni-restore');
+    if (rs && Date.now() - rs.t < 30 * 60 * 1000) {
+      const rc = rs.id && convs.find((c) => c.id === rs.id && c.msgs.length);
+      if (rc) { cur = rc; render(); }
+      restoreTab = rs.tab;
+    }
+  } catch (e) {}
 
   function remember(facts) {
     const added = [];
@@ -364,6 +374,11 @@
     $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum');
   }
   $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum');
+  if (restoreTab === 'dl' || restoreTab === 'sum') tab(restoreTab);
+  $('tab-pdf').onclick = () => {
+    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
+    location.href = '/pdf.html';
+  };
 
   // التلخيص بالدارجة
   $('sum-form').onsubmit = async (e) => {
