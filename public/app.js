@@ -246,32 +246,45 @@
   let ttsOn = localStorage.getItem('jawbni-tts') === '1', rec = null, recOn = false;
   function arVoice() { const vs = synth ? synth.getVoices() : []; return vs.find((v) => /^ar[-_]MA/i.test(v.lang)) || vs.find((v) => /^ar/i.test(v.lang)) || null; }
   function ttsUi() { const b = $('tts'); b.classList.toggle('on', ttsOn); b.setAttribute('aria-pressed', ttsOn); $('ttstxt').textContent = ttsOn ? 'القراءة مفعلة' : 'قراءة الأجوبة'; }
-  function speak(text) {
-    if (!ttsOn || !synth) return;
-    synth.cancel();
-    const clean = text.replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 900);
+  // صوت جمال (مغربي) من السيرفر: /api/tts، وإلى فشل كنرجعو لصوت المتصفح
+  const ttsAudio = new Audio(); let ttsTok = 0, ttsUrl = null;
+  const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function stopTTS() { ttsTok++; try { ttsAudio.pause(); } catch (e) {} if (synth) synth.cancel(); }
+  function browserSpeak(clean, latin) {
+    if (!synth || !('SpeechSynthesisUtterance' in window)) return;
     const u = new SpeechSynthesisUtterance(clean);
-    const latin = (clean.match(/[A-Za-z]/g) || []).length > (clean.match(/[\u0600-\u06FF]/g) || []).length;
     const v = arVoice();
     if (latin) u.lang = 'fr-FR'; else { u.lang = v ? v.lang : 'ar-SA'; if (v) u.voice = v; }
     u.rate = 0.95;
     synth.speak(u);
   }
-  if (synth && 'SpeechSynthesisUtterance' in window) {
+  function speak(text) {
+    if (!ttsOn) return;
+    stopTTS(); const tok = ttsTok;
+    const clean = text.replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!clean) return;
+    const latin = (clean.match(/[A-Za-z]/g) || []).length > (clean.match(/[\u0600-\u06FF]/g) || []).length;
+    if (latin) return browserSpeak(clean, true);
+    fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: clean }) })
+      .then((r) => { if (!r.ok) throw new Error('tts ' + r.status); return r.blob(); })
+      .then((b) => { if (tok !== ttsTok) return; if (ttsUrl) URL.revokeObjectURL(ttsUrl); ttsUrl = URL.createObjectURL(b); ttsAudio.src = ttsUrl; const p = ttsAudio.play(); return p && p.catch ? p.catch(() => { if (tok === ttsTok) browserSpeak(clean, false); }) : p; })
+      .catch(() => { if (tok === ttsTok) browserSpeak(clean, false); });
+  }
+  {
     $('tts').hidden = false; ttsUi();
     $('tts').onclick = () => {
       ttsOn = !ttsOn; localStorage.setItem('jawbni-tts', ttsOn ? '1' : '0'); ttsUi();
-      if (!ttsOn) synth.cancel();
-      else { speak('مرحبا'); if (!arVoice()) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'ملاحظة: هاد التيليفون ما بانلوش فيه صوت عربي، يمكن تسمع الجواب بصوت آخر. زيد صوت عربي من إعدادات التيليفون (Text-to-speech).'; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; } }
+      if (!ttsOn) stopTTS();
+      else { try { ttsAudio.src = SILENT; const p = ttsAudio.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {} speak('مرحبا، أنا جمال'); }
     };
-    if (synth.addEventListener) synth.addEventListener('voiceschanged', () => {});
+    if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => {});
   }
   function startSR() {
     if (!SR) return;
     {
       rec = new SR(); rec.lang = 'ar-MA'; rec.interimResults = true; rec.continuous = false;
       const base = input.value ? input.value.trimEnd() + ' ' : '';
-      rec.onstart = () => { recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel(); };
+      rec.onstart = () => { recOn = true; $('mic').classList.add('rec'); stopTTS(); };
       rec.onresult = (e) => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; input.value = base + t; input.dispatchEvent(new Event('input')); };
       rec.onerror = (e) => { if (e.error === 'language-not-supported') { rec.lang = 'ar-SA'; } if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'خاصك تسمح للمتصفح يستعمل الميكروفون.'; msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; } };
       rec.onend = () => { recOn = false; $('mic').classList.remove('rec'); input.focus(); };
@@ -301,7 +314,7 @@
       pt = setInterval(() => { an.getByteTimeDomainData(d); let m = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i] - 128) / 128; if (v > m) m = v; } if (m > peak) peak = m; }, 80);
     } catch (e) { peak = 1; }
     if (!localStorage.getItem('jawbni-micnote')) { try { localStorage.setItem('jawbni-micnote', '1'); } catch (e) {} micNote('الصوت كيتبعت لـ Groq باش يتحول لنص. ما كنحفظوه حنا، وGroq عادة ما كيحتافظش بيه.'); }
-    mr = r; mrStream = stream; recOn = true; $('mic').classList.add('rec'); if (synth) synth.cancel();
+    mr = r; mrStream = stream; recOn = true; $('mic').classList.add('rec'); stopTTS();
     r.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
     r.onstop = async () => {
       clearTimeout(mrTimer); recOn = false; $('mic').classList.remove('rec');
