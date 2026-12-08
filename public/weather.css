@@ -49,3 +49,9 @@
 #wx-view{padding-top:2px}
 #wx-res li:focus{outline:0}
 .wx-sub2{color:var(--mut);font-size:14px}
+.wx-grid .in{text-align:center}
+.wx-grid b{text-align:center}
+.wx-sec h3{text-align:center}
+#wx-chips{-webkit-justify-content:flex-start;justify-content:flex-start}
+.wx-d .n{text-align:center;width:58px}
+.wx-search input{text-align:right}
