@@ -233,7 +233,7 @@ header{background:none;border:0;box-shadow:none;padding:0 0 4px;margin:0;justify
 .hbtns{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));inset-inline-start:10px;flex-direction:column;gap:8px}
 .hbtns .icon-btn{width:38px;height:38px;border-radius:50%;background:var(--glass2);border:1px solid var(--line);box-shadow:0 6px 16px rgba(20,20,60,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .hbtns .icon-btn .ic{width:18px;height:18px}
-#dl-view,#sum-view,#wx-view{padding-inline-start:46px}
+#dl-view,#sum-view{padding-inline-start:46px}
 #dnav{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 6px}
 #dnav button{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--line);color:var(--txt);font:inherit;font-size:15px;cursor:pointer}
 #dnav button .ic{width:20px;height:20px;flex:none}
@@ -284,7 +284,7 @@ html,body{height:100%}
 /* منع السكرول الأفقي فالشاشات الصغار + بدائل للخصائص المنطقية (الموقع RTL: start = right) */
 html,body{overflow-x:hidden;max-width:100%}
 #chips{margin-left:0;margin-right:0}
-#dl-view,#sum-view,#wx-view{padding-right:46px}
+#dl-view,#sum-view{padding-right:46px}
 #dl-status .dlcopy{margin-right:8px}
 #pals span{margin-left:auto}
 #dl-status a .ic{margin-left:4px}
