@@ -1,0 +1,51 @@
+#wx-view{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:12px}
+#wx-view::-webkit-scrollbar{display:none}
+.wx-search{position:relative;margin:6px 0 8px}
+.wx-search form{display:-webkit-flex;display:flex;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:4px 8px;-webkit-align-items:center;align-items:center}
+.wx-search input{font-size:16px;padding:10px 8px}
+#wx-res{position:absolute;z-index:5;right:0;left:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;border-radius:16px;background:var(--bg2);border:1px solid rgba(128,128,160,.45);max-height:230px;overflow-y:auto}
+#wx-res li{padding:10px 12px;border-radius:12px;cursor:pointer;display:-webkit-flex;display:flex;-webkit-justify-content:space-between;justify-content:space-between}
+#wx-res li:active,#wx-res li:hover{background:var(--glass2)}
+#wx-res small{color:var(--mut);direction:ltr}
+#wx-chips{display:-webkit-flex;display:flex;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+#wx-chips::-webkit-scrollbar{display:none}
+#wx-chips button{-webkit-flex:none;flex:none;white-space:nowrap;margin-left:8px;background:var(--glass);border:1px solid var(--line);color:var(--txt);border-radius:20px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:38px}
+#wx-chips button.on{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
+.wx-hero{border-radius:26px;padding:18px;margin:2px 0 10px;text-align:center}
+.wx-city{font-size:20px;font-weight:700}
+.wx-main{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;margin:4px 0}
+.wx-main svg{width:84px;height:84px;margin-left:12px}
+.wx-temp{font-size:68px;font-weight:700;line-height:1;direction:ltr;background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.wx-desc{font-size:18px;color:var(--txt)}
+.wx-sub{color:var(--mut);font-size:14px;margin-top:2px}
+.wx-grid{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;margin:0 -4px 6px}
+.wx-grid>div{width:50%;box-sizing:border-box;padding:4px}
+.wx-grid .in{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:10px 12px;text-align:right}
+.wx-grid b{display:block;font-size:19px;direction:ltr;text-align:right}
+.wx-grid span{color:var(--mut);font-size:13px}
+.wx-sec{border-radius:22px;padding:12px;margin:8px 0}
+.wx-sec h3{margin:0 0 8px;font-size:15px;color:var(--mut);font-weight:500}
+#wx-hours{display:-webkit-flex;display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#wx-hours::-webkit-scrollbar{display:none}
+.wx-h{-webkit-flex:none;flex:none;width:58px;text-align:center;margin-left:4px;padding:6px 0;border-radius:14px}
+.wx-h:first-child{background:var(--glass2)}
+.wx-h svg{width:30px;height:30px;display:block;margin:4px auto}
+.wx-h .t{font-weight:700;direction:ltr}
+.wx-h .hr{font-size:12px;color:var(--mut);direction:ltr}
+.wx-h .r{font-size:11px;color:var(--acc1);direction:ltr;min-height:14px}
+.wx-d{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;padding:7px 2px;border-top:1px solid var(--line)}
+.wx-d:first-of-type{border-top:0}
+.wx-d .n{width:62px;font-size:14px;text-align:right}
+.wx-d svg{width:30px;height:30px;-webkit-flex:none;flex:none;margin:0 4px}
+.wx-d .r{width:50px;font-size:12px;color:var(--acc1);direction:ltr;text-align:center}
+.wx-d .lo,.wx-d .hi{width:34px;text-align:center;direction:ltr;font-size:15px}
+.wx-d .lo{color:var(--mut)}.wx-d .hi{font-weight:700}
+.wx-d .bar{-webkit-flex:1;flex:1;height:6px;border-radius:3px;background:var(--glass2);margin:0 6px;position:relative;overflow:hidden}
+.wx-d .bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--acc)}
+#wx-msg{text-align:center;color:var(--mut);padding:30px 10px}
+.wx-credit{text-align:center;color:var(--mut);font-size:12px;margin:8px 0 4px}
+.wx-credit a{color:inherit}
+#wx-view>*{-webkit-flex:none;flex:none}
+#wx-view{padding-top:2px}
+#wx-res li:focus{outline:0}
+.wx-sub2{color:var(--mut);font-size:14px}
