@@ -35,7 +35,7 @@ small{color:var(--mut);font-size:12px}
 #msgs::-webkit-scrollbar{display:none}
 .row{display:flex;gap:8px;align-items:flex-end;animation:pop .25s ease}
 .row.user{flex-direction:row}
-.row.bot{flex-direction:row-reverse;justify-content:flex-end}
+.row.bot{flex-direction:row-reverse;justify-content:flex-start}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
 .av{width:22px;height:22px;flex:none}
 .m{max-width:82%;padding:11px 15px;border-radius:20px;line-height:1.85;white-space:pre-wrap;word-wrap:break-word;font-size:16px;position:relative}
