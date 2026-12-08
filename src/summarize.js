@@ -62,8 +62,9 @@ async function fetchArticle(u) {
     if (!res.ok) throw Object.assign(new Error('http ' + res.status), { user: 'الموقع ما بغاش يعطينا المقال. جرب تلصق النص مباشرة.' });
     const ct = res.headers.get('content-type') || '';
     if (!/text\/html|text\/plain|application\/xhtml/i.test(ct)) throw Object.assign(new Error('ct'), { user: 'هاد الرابط ماشي مقال (نص). لصق النص مباشرة.' });
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 3 * 1024 * 1024) throw Object.assign(new Error('big'), { user: 'الصفحة كبيرة بزاف.' });
+    const chunks = []; let got = 0;
+    for await (const c of res.body) { chunks.push(c); got += c.length; if (got > 2.5 * 1024 * 1024) break; }
+    const buf = Buffer.concat(chunks);
     const cs = (ct.match(/charset=([\w-]+)/i) || [])[1] || 'utf-8';
     let html; try { html = new TextDecoder(cs).decode(buf); } catch { html = buf.toString('utf8'); }
     const text = /text\/plain/i.test(ct) ? html : htmlToText(html);
