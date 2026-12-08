@@ -37,7 +37,7 @@ function download(url, opts = {}) {
     if (opts.onChild) opts.onChild(child);
     let slow = false;
     const timer = setTimeout(() => child.kill('SIGKILL'), config.dlTimeoutMs);
-    const quick = setTimeout(() => { if (!title) { slow = true; child.kill('SIGKILL'); } }, 20000);
+    const quick = setTimeout(() => { if (!title) { slow = true; child.kill('SIGKILL'); } }, 15000);
     child.stdout.on('data', (d) => {
       buf += d.toString();
       let i;
