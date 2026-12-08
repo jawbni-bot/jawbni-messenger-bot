@@ -2,7 +2,7 @@
 'use strict';
 var $ = function (id) { return document.getElementById(id); };
 var TOOLS = {
-  merge: { t: 'دمج PDF', d: 'اختار بزاف د ملفات PDF، رتبهم، وغادي نجمعوهم فملف واحد.', multi: true, accept: 'application/pdf', hint: 'PDF (2 ولا أكثر)', min: 2, btn: 'دمج' },
+  merge: { t: 'دمج PDF', d: 'اختار بزاف د ملفات PDF، رتبهم، وغادي نجمعوهم فملف واحد.', multi: true, accept: 'application/pdf', hint: 'من 2 حتى 15 ملف PDF', min: 2, max: 15, btn: 'دمج' },
   split: { t: 'تقسيم PDF', d: 'اختار ملف PDF وكتب الصفحات اللي بغيتي، بحال 1-3,5', multi: false, accept: 'application/pdf', hint: 'ملف PDF واحد', min: 1, btn: 'تقسيم' },
   compress: { t: 'تصغير PDF', d: 'كنصغرو الحجم بتحويل كل صفحة لصورة مضغوطة. النص فالملف النهائي ما غاديش يتحدد ولا يتنسخ.', multi: false, accept: 'application/pdf', hint: 'ملف PDF واحد', min: 1, btn: 'صغر' },
   img: { t: 'صور لـ PDF', d: 'اختار الصور (JPG, PNG, WebP...)، رتبهم، وكنديرو ليك PDF بصفحة لكل صورة.', multi: true, accept: 'image/*', hint: 'صور', min: 1, btn: 'حول لـ PDF' },
@@ -67,6 +67,7 @@ function addFiles(list) {
   var ok = arr.filter(function (f) { return tool.accept === 'image/*' ? /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name) : (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)); });
   if (ok.length < arr.length) msg('تحيدو الملفات اللي ماشي من النوع المطلوب.', true);
   files = tool.multi ? files.concat(ok) : ok.slice(0, 1);
+  if (tool.max && files.length > tool.max) { files = files.slice(0, tool.max); msg('الحد الأقصى ' + tool.max + ' ملف. تحيدو الزايدين.', true); }
   var total = files.reduce(function (s, f) { return s + f.size; }, 0);
   if (total > 150 * 1048576) { msg('الملفات كبار بزاف (أكثر من 150 MB). التلفون ممكن يوقف. جرب بملفات أصغر.', true); }
   renderList();
