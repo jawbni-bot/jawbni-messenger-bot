@@ -128,13 +128,6 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
-  if (req.method === 'GET' && url.pathname === '/api/cbprobe') {
-    const key = process.env.STATS_KEY || '';
-    const given = String(req.headers['x-stats-key'] || '');
-    const ok = key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
-    if (!ok) return json(res, 404, { error: 'not found' });
-    try { return json(res, 200, await require('./cobalt').probe('https://www.youtube.com/watch?v=jNQXAC9IJRY')); } catch (e) { return json(res, 200, { error: String(e.message) }); }
-  }
   if (req.method === 'POST' && url.pathname === '/api/summarize') {
     if (limited(ip, 'sum', 4)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     if (sumBusy >= 3) return json(res, 429, { error: 'بزاف د الناس كيلخصو دابا، عاود جرب من بعد شوية.' });
