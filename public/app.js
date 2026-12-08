@@ -12,6 +12,14 @@
     if (old.length && !convs.length) convs.push({ id: uid(), title: (old[0].content || '').slice(0, 32), t: Date.now(), msgs: old });
     localStorage.removeItem('jawbni-history');
   } catch (e) {}
+  let memOn = true;
+  try { memOn = localStorage.getItem('jawbni-memon') !== '0'; } catch (e) {}
+  const confirmDlg = (msg, okLabel) => new Promise((res) => {
+    const box = document.getElementById('cfm'), ok = document.getElementById('cfm-ok'), no = document.getElementById('cfm-no');
+    document.getElementById('cfm-t').textContent = msg; ok.textContent = okLabel || 'مسح'; box.hidden = false; no.focus();
+    const done = (v) => { box.hidden = true; ok.onclick = no.onclick = null; box.querySelector('.cfb').onclick = null; res(v); };
+    ok.onclick = () => done(true); no.onclick = () => done(false); box.querySelector('.cfb').onclick = () => done(false);
+  });
   const hist = () => (cur ? cur.msgs : []);
   const save = () => {
     try {
@@ -64,7 +72,7 @@
     const add2 = (t) => { if (t && !out.includes(t) && out.length < 4) out.push(t); };
     const last = convs.find((c) => c.msgs.length);
     if (last) add2('كمل: ' + (last.title.length > 22 ? last.title.slice(0, 22) + '…' : last.title));
-    if (memory.length) add2('شنو كتعرف عليا؟');
+    if (memOn && memory.length) add2('شنو كتعرف عليا؟');
     Object.keys(POOL).filter((k) => usage[k] > 0).sort((a, b) => usage[b] - usage[a]).slice(0, 2).forEach((k) => {
       add2(POOL[k].find((t) => !asked.includes(t)) || POOL[k][0]);
     });
@@ -84,7 +92,6 @@
     adminMode = !!(cur && cur.mode === 'admin'); adminUi();
     $('chat-view').classList.toggle('empty', !hist().length);
     msgsEl.innerHTML = '';
-    if (!hist().length) add('bot', 'السلام! أنا جاوبني.\nسولني أي حاجة بالدارجة، ولا مور لتبويب "تحميل" وحط رابط فيديو.');
     hist().forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
     const chips = $('chips'); chips.innerHTML = '';
     if (showChips && !hist().length) suggestions().forEach((t) => {
@@ -101,6 +108,7 @@
 
   function remember(facts) {
     const added = [];
+    if (!memOn) return added;
     (facts || []).forEach((f) => { if (typeof f === 'string' && f.trim() && !memory.includes(f.trim())) { memory.push(f.trim().slice(0, 200)); added.push(f.trim()); } });
     memory = memory.slice(-40);
     return added;
@@ -119,7 +127,7 @@
     sendBtn.disabled = true;
     const mine = cur;
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory, mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory: memOn ? memory : [], nomem: !memOn, mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
       const j = await r.json();
       typing.remove();
       if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
@@ -162,16 +170,18 @@
       b.appendChild(t); b.appendChild(s);
       b.onclick = () => { cur = c; render(); closeDrawer(); };
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
-      rm.onclick = () => { convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); renderDrawer(); };
+      rm.onclick = async () => { if (!(await confirmDlg('تمسح هاد المحادثة؟ ما غاديش ترجع.', 'مسح'))) return; convs = convs.filter((x) => x !== c); if (cur === c) { cur = null; render(); } save(); renderDrawer(); };
       li.appendChild(b); li.appendChild(rm); cl.appendChild(li);
     });
     const ml = $('mem-list'); ml.innerHTML = '';
     $('mem-empty').hidden = memory.length > 0; $('mem-clear').hidden = !memory.length;
+    $('mem-empty').textContent = memOn ? 'ما كنعرف حتى شي حاجة عليك مازال. قول ليا سميتك ولا شنو كتخدم وغادي نحفظها.' : 'الذاكرة موقوفة: ما كنحفظ والو وما كنستعمل والو.';
+    const tg = $('memtog'); tg.setAttribute('aria-checked', memOn); tg.classList.toggle('on', memOn);
     memory.forEach((f, i) => {
       const li = document.createElement('li');
       const t = document.createElement('span'); t.className = 'mf'; t.textContent = f;
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
-      rm.onclick = () => { memory.splice(i, 1); save(); renderDrawer(); };
+      rm.onclick = async () => { if (!(await confirmDlg('تمسح هاد المعلومة من الذاكرة؟\n«' + f.slice(0, 60) + '»', 'مسح'))) return; memory.splice(i, 1); save(); renderDrawer(); };
       li.appendChild(t); li.appendChild(rm); ml.appendChild(li);
     });
   }
@@ -334,7 +344,8 @@
   };
   $('adm').onclick = () => { adminMode = !adminMode; if (cur) cur.mode = adminMode ? 'admin' : ''; adminUi(); if (adminMode) input.focus(); };
   $('dnew').onclick = () => { cur = null; render(); closeDrawer(); };
-  $('mem-clear').onclick = () => { memory = []; save(); renderDrawer(); };
+  $('mem-clear').onclick = async () => { if (!(await confirmDlg('تمسح كلشي من الذاكرة؟', 'مسح الكل'))) return; memory = []; save(); renderDrawer(); };
+  $('memtog').onclick = () => { memOn = !memOn; try { localStorage.setItem('jawbni-memon', memOn ? '1' : '0'); } catch (e) {} renderDrawer(); render(); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) closeDrawer(); });
 
   // التبويبات
@@ -370,20 +381,27 @@
       li.appendChild(info); li.appendChild(re); li.appendChild(rm); ul.appendChild(li);
     });
   }
-  $('hist-clear').onclick = () => { dls = []; saveDl(); renderHist(); };
+  $('hist-clear').onclick = async () => { if (!(await confirmDlg('تمسح لائحة التحميلات؟', 'مسح'))) return; dls = []; saveDl(); renderHist(); };
   renderHist();
   function prog(p, txt) { const w = $('dl-prog'); w.hidden = p === null; if (p === null) return; w.querySelector('i').style.width = p + '%'; w.querySelector('small').textContent = txt; }
   $('dl-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const st = $('dl-status'), btn = $('dl-btn'), link = $('url').value.trim(), q = quality;
     btn.disabled = true; st.className = ''; st.textContent = 'كنبدا التحميل...'; prog(0, '0%');
+    let cancelled = false, jobId = null; const cb = $('dl-cancel'); cb.hidden = false;
+    cb.onclick = () => { cancelled = true; if (jobId) fetch('/api/job/' + jobId + '/cancel', { method: 'POST' }).catch(() => {}); };
+    const fin = () => { cb.hidden = true; cb.onclick = null; btn.disabled = false; };
+    const stopped = () => { prog(null); st.className = ''; st.textContent = 'وقفت التحميل.'; fin(); };
     try {
       const r = await fetch('/api/download', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: link, quality: q }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'وقع مشكل');
+      jobId = j.job; if (cancelled) { fetch('/api/job/' + jobId + '/cancel', { method: 'POST' }).catch(() => {}); return stopped(); }
       for (let i = 0; i < 600; i++) {
         await sleep(1500);
+        if (cancelled) return stopped();
         const p = await (await fetch('/api/job/' + j.job)).json();
+        if (p.status === 'cancelled') return stopped();
         if (p.status === 'running') { prog(p.progress || 0, (p.progress || 0) + '% · ' + p.seconds + ' ثانية'); st.textContent = p.title || 'كنحمل...'; continue; }
         prog(null);
         if (p.status === 'done') {
@@ -394,11 +412,11 @@
           st.appendChild(a);
           dls.unshift({ url: link, title: p.title || '', q, size: p.size, t: Date.now() }); saveDl(); renderHist();
         } else { st.innerHTML = ic('alert') + ' '; st.appendChild(document.createTextNode(p.error || 'وقع مشكل')); st.className = 'err'; }
-        btn.disabled = false; return;
+        fin(); return;
       }
       prog(null); st.textContent = 'طال بزاف. عاود جرب.';
     } catch (err) { prog(null); st.innerHTML = ic('alert') + ' '; st.appendChild(document.createTextNode(err.message || 'ما قدرتش نتصل بالسيرفر. عاود جرب.')); st.className = 'err'; }
-    btn.disabled = false;
+    fin();
   });
 
   // الوضع الليلي: كيتحفظ فالتليفون، وإلا ما تختارش كيتبع إعدادات التليفون
