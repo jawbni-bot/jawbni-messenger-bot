@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الإحصائيات - جاوبني</title>
+<script>try{var t=localStorage.getItem("jawbni-theme");if(t)document.documentElement.setAttribute("data-theme",t);var p=localStorage.getItem("jawbni-pal");if(p)document.documentElement.setAttribute("data-pal",p)}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{overflow:auto;min-height:100vh;text-align:start;display:block}
+li,p,h1,h2{text-align:start}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:20px 18px 60px}
+.card{border-radius:22px;padding:18px 20px;margin:14px 0}
+h1{font-size:24px;margin:10px 0 4px}
+h2{font-size:17px;margin:0 0 8px}
+p,li{line-height:1.9;font-size:15px;margin:4px 0}
+ul{margin:0;padding-inline-start:20px}
+.back{display:inline-block;margin-top:8px;color:var(--txt);text-decoration:underline}
+.mut{color:var(--mut)}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<main>
+<a class="back" href="/">← رجع لجاوبني</a>
+<h1>إحصائيات جاوبني</h1>
+<p class="mut">عداد مجهول: كيحسب الأجهزة، ماشي الأشخاص.</p>
+<section class="card glass"><h2>مجموع الأجهزة</h2><p id="total" style="font-size:40px;font-weight:700;margin:0">…</p></section>
+<section class="card glass"><h2>نشيطين اليوم</h2><p id="today" style="font-size:40px;font-weight:700;margin:0">…</p></section>
+<section class="card glass"><h2>آخر 7 أيام</h2><ul id="days"></ul></section>
+<p class="mut" id="note"></p>
+</main>
+<script>
+fetch('/api/stats').then(r=>r.json()).then(s=>{
+const n=v=>v==null?'؟':String(v);
+document.getElementById('total').textContent=n(s.total);
+document.getElementById('today').textContent=n(s.today);
+document.getElementById('days').innerHTML=s.days.map(d=>'<li><span dir="ltr">'+d.day+'</span>: '+n(d.active)+'</li>').join('');
+document.getElementById('note').textContent='كيحسب من نهار '+s.since+'. الجهاز لي بدل المتصفح ولا مسح البيانات كيتحسب جهاز جديد.';
+}).catch(()=>{document.getElementById('note').textContent='ما قدرناش نجيبو الأرقام دابا.'});
+</script>
+</body>
+</html>
