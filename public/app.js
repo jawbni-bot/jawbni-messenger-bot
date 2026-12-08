@@ -1,3 +1,5 @@
+// iOS 12 وسفاري القديم: كنكشفو واش gap د flex خدام، وإلا لا كنزيدو كلاس nofgap (الستايل فالـCSS)
+(function () { try { var d = document.createElement('div'); d.style.cssText = 'display:flex;flex-direction:column;gap:1px;position:absolute;visibility:hidden'; var a = document.createElement('i'), b = document.createElement('i'); a.style.height = b.style.height = '1px'; d.appendChild(a); d.appendChild(b); document.body.appendChild(d); var ok = d.offsetHeight === 3; document.body.removeChild(d); if (!ok || /[?&]nofgap/.test(location.search)) document.documentElement.className += ' nofgap'; } catch (e) {} })();
 (function () {
   const IC = {"copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "moon": "<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>", "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/>", "newchat": "<path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.4 2.6a2 2 0 0 1 3 3L12.4 14.6l-4 1 1-4Z\"/>", "chat": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/>", "send": "<path d=\"m22 2-7 20-4-9-9-4Z\"/><path d=\"M22 2 11 13\"/>", "phone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\"/><path d=\"M12 18h.01\"/>", "x": "<path d=\"M18 6 6 18M6 6l12 12\"/>", "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 8v4M12 16h.01\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "share": "<circle cx=\"18\" cy=\"5\" r=\"3\"/><circle cx=\"6\" cy=\"12\" r=\"3\"/><circle cx=\"18\" cy=\"19\" r=\"3\"/><path d=\"m8.6 13.5 6.8 4M15.4 6.5l-6.8 4\"/>", "trash": "<path d=\"M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6\"/>", "redo": "<path d=\"M3 12a9 9 0 0 1 15-6.7L21 8\"/><path d=\"M21 3v5h-5\"/>", "menu": "<path d=\"M4 6h16M4 12h16M4 18h10\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>"};
   const ic = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>';
@@ -202,7 +204,7 @@
     input.value = ''; input.style.height = 'auto';
     send(t, imgs);
   });
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('chat-form').requestSubmit(); } });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); (function (f) { if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true })); })($('chat-form')); } });
   input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 120) + 'px'; });
   $('clear').addEventListener('click', () => { cur = null; render(); tab('chat'); });
 
@@ -451,7 +453,7 @@
       const m = document.createElement('small'); m.textContent = (QN[it.q] || it.q) + ' · ' + fmtSize(it.size) + ' · ' + new Date(it.t).toLocaleDateString('ar-MA', { day: 'numeric', month: 'short' });
       info.appendChild(t); info.appendChild(m);
       const re = document.createElement('button'); re.className = 'icon-btn'; re.title = 'عاود التحميل'; re.setAttribute('aria-label', 'عاود التحميل'); re.innerHTML = ic('redo');
-      re.onclick = () => { $('url').value = it.url; setQ(it.q); $('dl-form').requestSubmit(); window.scrollTo(0, 0); };
+      re.onclick = () => { $('url').value = it.url; setQ(it.q); (function (f) { if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true })); })($('dl-form')); window.scrollTo(0, 0); };
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.title = 'حيد'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
       rm.onclick = () => { dls.splice(idx, 1); saveDl(); renderHist(); };
       li.appendChild(info); li.appendChild(re); li.appendChild(rm); ul.appendChild(li);
