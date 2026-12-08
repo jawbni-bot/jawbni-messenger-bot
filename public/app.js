@@ -174,7 +174,7 @@
       li.appendChild(b); li.appendChild(rm); cl.appendChild(li);
     });
     const ml = $('mem-list'); ml.innerHTML = '';
-    $('mem-empty').hidden = memory.length > 0; $('mem-clear').hidden = !memory.length;
+    $('mem-empty').hidden = memory.length > 0 && memOn; $('mem-clear').hidden = !memory.length;
     $('mem-empty').textContent = memOn ? 'ما كنعرف حتى شي حاجة عليك مازال. قول ليا سميتك ولا شنو كتخدم وغادي نحفظها.' : 'الذاكرة موقوفة: ما كنحفظ والو وما كنستعمل والو.';
     const tg = $('memtog'); tg.setAttribute('aria-checked', memOn); tg.classList.toggle('on', memOn);
     memory.forEach((f, i) => {
