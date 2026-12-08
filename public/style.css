@@ -192,3 +192,19 @@ textarea:focus-visible,input:focus-visible{outline:none}
 
 /* v19: mic notes as toast (visible on empty chat too) */
 .mictoast{position:fixed;left:50%;transform:translateX(-50%);bottom:150px;z-index:50;max-width:min(340px,88vw);box-shadow:0 8px 24px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);line-height:1.6;font-size:13px;color:var(--txt,inherit)}
+
+/* v21: confirm dialog, memory switch, cancel, privacy link */
+#cfm{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px}
+#cfm[hidden]{display:none}
+#cfm .cfb{position:absolute;inset:0;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#cfm .cfd{position:relative;max-width:320px;width:100%;padding:20px;border-radius:22px;text-align:center}
+#cfm-t{margin:0 0 16px;line-height:1.8;white-space:pre-line;font-size:15px}
+#cfm .cfr{display:flex;flex-direction:column;gap:4px}
+#cfm-ok{background:#e5484d;color:#fff}
+#memsw{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 12px;color:var(--mut);font-size:14px}
+#memtog{width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--glass2);position:relative;padding:0;cursor:pointer}
+#memtog i{position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:.2s}
+#memtog.on{background:var(--acc);border-color:transparent}
+#memtog.on i{background:#fff;inset-inline-start:22px}
+#dl-cancel{color:var(--txt);text-decoration:underline;padding:0 10px}
+#privlink{display:block;text-align:center;margin-top:10px;text-decoration:underline}
