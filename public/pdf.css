@@ -64,3 +64,6 @@ html,body{overflow-x:hidden;max-width:100%}
 .nofgap .grid{display:block;overflow:hidden;margin:0 -6px}
 .nofgap .grid>*{float:right;width:calc(50% - 12px);margin:6px}
 @media (max-width:380px){.wrap{padding-left:10px;padding-right:10px}.card{min-height:112px;padding:12px 8px}}
+.legacy-ios .ic{width:1em;height:1em}
+.legacy-ios .card{min-height:104px;padding:10px 8px}
+.legacy-ios *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
