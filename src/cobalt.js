@@ -4,11 +4,9 @@ async function tfetch(url, opts = {}, ms = 12000) {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
   try { return await fetch(url, { ...opts, signal: ac.signal, headers: { 'user-agent': UA, ...(opts.headers || {}) } }); } finally { clearTimeout(t); }
 }
+const HOSTS = ['yuuri-c.meowing.de', 'nuko-c.meowing.de', 'eulogy-c.meowing.de', 'bergung-api.hoffnungfuerdiezukunft.net', 'cobalt-api.lamps-dev.dev', 'api.cobalt.rpkiinval.id', 'cobalt-omega.canine.tools', 'cobalt-alpha.canine.tools', 'download.cloudwaddie.com', 'melon.clxxped.lol', 'api.qwkuns.me', 'capi.3kh0.net', 'cobaltapi.squair.xyz', 'api.cobalt.tools'];
 async function listInstances() {
-  const r = await tfetch('https://instances.cobalt.best/instances.json');
-  const j = await r.json();
-  return j.filter((i) => i.online && i.services && i.services.youtube === true && i.info && i.info.auth === false)
-    .sort((a, b) => (b.score || 0) - (a.score || 0));
+  return HOSTS.map((h) => ({ api: h, protocol: 'https' }));
 }
 async function ask(inst, url, mode) {
   const base = `${inst.protocol || 'https'}://${inst.api}/`;
@@ -27,7 +25,7 @@ async function ask(inst, url, mode) {
       } catch (e) { out.dl = { err: String(e.message).slice(0, 80) }; }
     }
     return out;
-  } catch (e) { return { api: inst.api, mode, err: String(e.message).slice(0, 80), ms: Date.now() - t0 }; }
+  } catch (e) { return { api: inst.api, mode, err: String(e.message + ' ' + (e.cause && e.cause.code || '')).slice(0, 80), ms: Date.now() - t0 }; }
 }
 async function probe(url) {
   const all = await listInstances();
