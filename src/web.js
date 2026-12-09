@@ -140,6 +140,19 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
+  if (req.method === 'POST' && url.pathname === '/api/model-test') {
+    // مؤقت: قياس جودة الموديلات. محمي بنفس مفتاح الإحصائيات.
+    const key = process.env.STATS_KEY || '';
+    const given = String(req.headers['x-stats-key'] || '');
+    if (!(key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key)))) return json(res, 404, { error: 'not found' });
+    let body = {};
+    try { body = await readJson(req, 20000); } catch (e) {}
+    const models = String(body.models || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8);
+    const q = String(body.q || 'سلام، عرفتني بنفسك فجوج سطور، وشرح ليا كيفاش ننظم وقتي بين الخدمة والدراسة فالليل.');
+    const out = [];
+    for (const m of models) out.push(await require('./groq').chatOnce(m, q, [], fetch));
+    return json(res, 200, { results: out });
+  }
   if (req.method === 'GET' && url.pathname === '/api/weather') {
     if (limited(ip, 'wx', 40)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
