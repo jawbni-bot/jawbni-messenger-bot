@@ -62,20 +62,30 @@ async function cget(key) {
 async function chit(key) {
   try { const r = await fetch(`${CNT}/hit/${NS}/${key}`, { signal: AbortSignal.timeout(6000) }); return r.ok; } catch { return false; }
 }
-async function recordPing(id) {
+// عدّاد نقي: كنتجاهلو المتصفحات الآلية (تجارب التطوير)
+const isBot = (req) => /headless|puppeteer|playwright|selenium|phantom|lighthouse|bot\b|spider|crawl|curl|python|node-fetch|undici/i.test(String(req.headers['user-agent'] || ''));
+async function recordPing(id, clean) {
   const day = dayKey();
   let isNew = false;
   if ((await cget(`dev-${id}`)) === 0) { if (await chit(`dev-${id}`)) { await chit('total'); isNew = true; } }
   if ((await cget(`a-${day}-${id}`)) === 0) { if (await chit(`a-${day}-${id}`)) await chit(`day-${day}`); }
+  if (clean) {
+    if ((await cget(`cd-${id}`)) === 0) { if (await chit(`cd-${id}`)) await chit('ctotal'); }
+    if ((await cget(`ca-${day}-${id}`)) === 0) { if (await chit(`ca-${day}-${id}`)) await chit(`cday-${day}`); }
+  }
   return isNew;
 }
+function countMsg() { const day = dayKey(); chit(`mday-${day}`); chit('mtotal'); }
 let statsCache = null;
 async function getStats() {
   if (statsCache && Date.now() - statsCache.t < 60000) return statsCache.v;
   const days = [];
   for (let i = 0; i < 7; i++) days.push(dayKey(new Date(Date.now() - i * 86400000)));
-  const [total, ...vals] = await Promise.all([cget('total'), ...days.map((d) => cget(`day-${d}`))]);
-  const v = { total, today: vals[0], days: days.map((d, i) => ({ day: d, active: vals[i] })), since: '2026-12-08' };
+  const [total, ctotal, mtotal, ...vals] = await Promise.all([cget('total'), cget('ctotal'), cget('mtotal'), ...days.map((d) => cget(`day-${d}`)), ...days.map((d) => cget(`cday-${d}`)), ...days.map((d) => cget(`mday-${d}`))]);
+  const v = {
+    total, today: vals[0], days: days.map((d, i) => ({ day: d, active: vals[i] })), since: '2026-12-08',
+    clean: { note: 'من v63: بلا تجارب آلية', total: ctotal, days: days.map((d, i) => ({ day: d, devices: vals[7 + i], questions: vals[14 + i] })), questions_total: mtotal },
+  };
   if (total !== null) statsCache = { t: Date.now(), v };
   return v;
 }
@@ -118,7 +128,7 @@ async function handleApi(req, res, url) {
     for await (const c of req) { b += c; if (b.length > 500) break; }
     let id = ''; try { id = String(JSON.parse(b).id || ''); } catch {}
     if (!/^[a-z0-9]{10,32}$/.test(id)) return json(res, 400, { ok: false });
-    recordPing(id).catch(() => {});
+    recordPing(id, !isBot(req)).catch(() => {});
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
@@ -168,6 +178,7 @@ async function handleApi(req, res, url) {
       const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images);
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
       const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
+      if (!isBot(req) && Array.isArray(body.messages) && body.messages.length && body.messages[body.messages.length - 1].role === 'user') countMsg();
       return json(res, 200, { reply, memory_add: facts });
     } catch (e) {
       console.error('chat error:', e.message);
