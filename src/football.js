@@ -192,8 +192,19 @@ async function botolaBuild() {
   const season = botolaSeason();
   const rounds = [];
   let current = null;
+  let fail = 0, note = '';
   for (let r = 1; r <= BOTOLA_MAX_ROUNDS; r++) {
-    const j = await tsdbGet('/eventsround.php?id=' + BOTOLA_ID + '&r=' + r + '&s=' + season);
+    let j;
+    try {
+      j = await tsdbGet('/eventsround.php?id=' + BOTOLA_ID + '&r=' + r + '&s=' + season);
+      fail = 0;
+    } catch (e) {
+      fail++;
+      note = 'r' + r + ' ' + e.message;
+      console.error('botola round ' + r + ':', e.message);
+      if (fail >= 3) break;
+      continue;
+    }
     const ev = (j.events || []).map(normTsdb).filter(Boolean);
     if (!ev.length) { if (r === 1) continue; break; }
     const done = ev.filter((m) => m.played);
@@ -217,6 +228,8 @@ async function botolaBuild() {
     matches: all.length,
     updated: new Date().toISOString(),
     source: 'TheSportsDB',
+    note,
+    partial: !!note,
   };
   return data;
 }
@@ -225,6 +238,7 @@ async function botolaRefresh() {
   const data = await botolaBuild();
   if (!data || !data.standings.length) throw new Error('botola empty');
   botola.data = data;
+  botola.note = data.note || '';
   botola.t = Date.now();
   botola.summary = null;
   botola.sumAt = 0;
@@ -237,7 +251,7 @@ async function getBotola() {
     botola.busy = botolaRefresh().catch((e) => { console.error('botola refresh:', e.message); }).finally(() => { botola.busy = null; });
   }
   if (botola.data) return Object.assign({}, botola.data, { stale: !fresh && !!(Date.now() - botola.t >= BOTOLA_TTL) });
-  return { loading: true, league: 'البطولة المغربية', source: 'TheSportsDB' };
+  return { loading: true, league: 'البطولة المغربية', source: 'TheSportsDB', note: botola.note || '' };
 }
 
 const BOTOLA_SYS = 'نتا مغربي كتهضر بالدارجة المغربية ديال كل نهار، ماشي بالفصحى وماشي بأسلوب نشرة الأخبار. ' +
