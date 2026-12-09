@@ -172,7 +172,7 @@
     sendBtn.disabled = true;
     const mine = cur;
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory: memOn ? memory : [], nomem: !memOn, mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory: memOn ? memory : [], nomem: !memOn, wx: (function () { try { return localStorage.getItem('jawbni-wx-city'); } catch (e) { return null; } })(), mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
       const j = await r.json();
       typing.remove();
       if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
