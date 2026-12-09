@@ -72,43 +72,31 @@ async function getFootball(league, dates) {
 }
 
 // ===== البطولة المغربية (Botola Pro) =====
-// المصدر: TheSportsDB (مفتاح تجريبي عام مجاني). كيرجع الدورات كاملة بالنتايج.
-// الترتيب كنحسبوه حنا من النتايج الحقيقية (ما كناخدوش الجدول ديالهم حيت المفتاح المجاني كيرجع غير 5 فرق).
+// المصدر: TheSportsDB (مفتاح تجريبي عام مجاني). كيرجع الدورات كاملة بالنتايج والشعارات.
+// الترتيب والأرقام كنحسبوهم حنا من النتايج الحقيقية (المفتاح المجاني كيرجع غير 5 صفوف فالجدول).
 const TSDB = 'https://www.thesportsdb.com/api/v1/json/123';
 const BOTOLA_ID = '4520';
-const BOTOLA_TTL = 20 * 60 * 1000;   // كل 20 دقيقة كنعاودو نجيبو
+const BOTOLA_TTL = 20 * 60 * 1000;
 const BOTOLA_MAX_ROUNDS = 34;
-const TSDB_GAP_MS = 2500;            // بين كل طلب وطلب (المفتاح المجاني حساس للسرعة)
+const TSDB_GAP_MS = 2500;
 
-// الأسماء بالعربية ديال فرق البطولة (كنقادوهم من الاسم الرسمي كيف ما كيرجع من المصدر)
 const AR_TEAM_LIST = [
-  ['CODM de Meknès', 'النادي المكناسي'],
-  ['COD Meknès', 'النادي المكناسي'],
-  ['Kawkab Marrakech', 'الكوكب المراكشي'],
-  ['Wydad Casablanca', 'الوداد الرياضي'],
-  ['IR Tanger', 'اتحاد طنجة'],
-  ['Hassania Agadir', 'حسنية أكادير'],
-  ['Raja Casablanca', 'الرجاء الرياضي'],
-  ['FAR Rabat', 'الجيش الملكي'],
-  ['RS Berkane', 'نهضة بركان'],
-  ['Maghreb Fez', 'المغرب الفاسي'],
-  ['Union Touarga Sport', 'اتحاد تواركة'],
-  ['Widad Temara', 'وداد تمارة'],
-  ['FUS Rabat', 'الفتح الرياضي'],
-  ['Difaâ Hassani El Jadidi', 'الدفاع الحسني الجديدي'],
-  ['Amal Tiznit', 'أمل تزنيت'],
-  ['Moghreb Tétouan', 'المغرب التطواني'],
-  ['RCA Zemamra', 'نهضة الزمامرة'],
-  ['Renaissance Zemamra', 'نهضة الزمامرة'],
+  ['CODM de Meknès', 'النادي المكناسي'], ['COD Meknès', 'النادي المكناسي'],
+  ['Kawkab Marrakech', 'الكوكب المراكشي'], ['Wydad Casablanca', 'الوداد الرياضي'],
+  ['IR Tanger', 'اتحاد طنجة'], ['Hassania Agadir', 'حسنية أكادير'],
+  ['Raja Casablanca', 'الرجاء الرياضي'], ['FAR Rabat', 'الجيش الملكي'],
+  ['RS Berkane', 'نهضة بركان'], ['Maghreb Fez', 'المغرب الفاسي'],
+  ['Union Touarga Sport', 'اتحاد تواركة'], ['Widad Temara', 'وداد تمارة'],
+  ['FUS Rabat', 'الفتح الرياضي'], ['Difaâ Hassani El Jadidi', 'الدفاع الحسني الجديدي'],
+  ['Amal Tiznit', 'أمل تزنيت'], ['Moghreb Tétouan', 'المغرب التطواني'],
+  ['RCA Zemamra', 'نهضة الزمامرة'], ['Renaissance Zemamra', 'نهضة الزمامرة'],
 ];
 
 function normName(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
 }
-
 const AR_TEAMS = {};
-for (const [en, ar] of AR_TEAM_LIST) AR_TEAMS[normName(en)] = ar;
-
+for (const pair of AR_TEAM_LIST) AR_TEAMS[normName(pair[0])] = pair[1];
 function arName(s) {
   const n = normName(s);
   if (AR_TEAMS[n]) return AR_TEAMS[n];
@@ -155,8 +143,11 @@ function normTsdb(e) {
     ts: String(e.strTimestamp || e.dateEvent || ''),
     date: String(e.dateEvent || ''),
     time: String(e.strTimeLocal || e.strTime || '').slice(0, 5),
+    round: Number(e.intRound || 0) || null,
     home, away,
     homeAr: arName(home), awayAr: arName(away),
+    hb: String(e.strHomeTeamBadge || ''),
+    ab: String(e.strAwayTeamBadge || ''),
     hs: Number.isFinite(hs) ? hs : null,
     as: Number.isFinite(as) ? as : null,
     played: Number.isFinite(hs) && Number.isFinite(as),
@@ -165,14 +156,15 @@ function normTsdb(e) {
 
 function computeTable(matches) {
   const t = {};
-  const get = (name) => {
+  const get = (name, badge) => {
     const k = normName(name);
-    if (!t[k]) t[k] = { name, ar: arName(name), p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
+    if (!t[k]) t[k] = { name, ar: arName(name), badge: '', p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
+    if (badge && !t[k].badge) t[k].badge = badge;
     return t[k];
   };
   for (const m of matches) {
     if (!m.played) continue;
-    const h = get(m.home), a = get(m.away);
+    const h = get(m.home, m.hb), a = get(m.away, m.ab);
     h.p++; a.p++; h.gf += m.hs; h.ga += m.as; a.gf += m.as; a.ga += m.hs;
     if (m.hs > m.as) { h.w++; h.pts += 3; a.l++; h.form.push('W'); a.form.push('L'); }
     else if (m.hs < m.as) { a.w++; a.pts += 3; h.l++; a.form.push('W'); h.form.push('L'); }
@@ -181,12 +173,67 @@ function computeTable(matches) {
   const rows = Object.keys(t).map((k) => t[k]);
   rows.sort((x, y) => (y.pts - x.pts) || ((y.gf - y.ga) - (x.gf - x.ga)) || (y.gf - x.gf) || x.ar.localeCompare(y.ar));
   return rows.map((r, i) => ({
-    rank: i + 1, team: r.name, ar: r.ar, played: r.p, win: r.w, draw: r.d, loss: r.l,
+    rank: i + 1, team: r.name, ar: r.ar, badge: r.badge, played: r.p, win: r.w, draw: r.d, loss: r.l,
     gf: r.gf, ga: r.ga, gd: r.gf - r.ga, pts: r.pts, form: r.form.slice(-5).join(''),
   }));
 }
 
-let botola = { t: 0, data: null, busy: null, summary: null, sumAt: 0, sumBusy: null };
+let botola = { t: 0, data: null, busy: null, note: '', summary: null, sumAt: 0, sumBusy: null, all: [], reads: new Map() };
+
+function formOf(matches, teamName, uptoId) {
+  const k = normName(teamName);
+  const out = [];
+  for (const m of matches) {
+    if (uptoId && m.id === uptoId) break;
+    if (!m.played) continue;
+    if (normName(m.home) !== k && normName(m.away) !== k) continue;
+    const isHome = normName(m.home) === k;
+    const gf = isHome ? m.hs : m.as;
+    const ga = isHome ? m.as : m.hs;
+    out.push({ id: m.id, opp: isHome ? m.awayAr : m.homeAr, gf, ga, r: gf > ga ? 'W' : (gf === ga ? 'D' : 'L'), round: m.round });
+  }
+  return out.slice(-5);
+}
+
+function teamMatches(matches, teamName) {
+  const k = normName(teamName);
+  return matches.filter((m) => normName(m.home) === k || normName(m.away) === k);
+}
+
+function extrasOf(all, table, results) {
+  const played = all.filter((m) => m.played);
+  const best = (fn, cmp) => {
+    let win = null;
+    for (const r of table) { if (!win || cmp(r[fn], win[fn])) win = r; }
+    return win ? { ar: win.ar, badge: win.badge, value: win[fn] } : null;
+  };
+  // فورمة آخر 5 ماتشات: عدد النقاط فآخر 5 ماتشات
+  const form = table.map((r) => {
+    const f = formOf(all, r.team);
+    let pts = 0;
+    for (const x of f) pts += x.r === 'W' ? 3 : (x.r === 'D' ? 1 : 0);
+    return { ar: r.ar, badge: r.badge, form: f.map((x) => x.r).join(''), pts, n: f.length };
+  }).filter((x) => x.n >= 3).sort((a, b) => (b.pts - a.pts) || (b.n - a.n));
+  // نجم الجولة: أكبر فوز (فرق الأهداف) فآخر جولة كملات — محسوب من النتايج، ماشي من المصدر
+  let star = null;
+  const last = results && results[0];
+  if (last) {
+    for (const m of last.matches) {
+      if (!m.played) continue;
+      const d = Math.abs(m.hs - m.as);
+      const winner = m.hs > m.as ? { ar: m.homeAr, badge: m.hb, gf: m.hs, ga: m.as, opp: m.awayAr } : (m.as > m.hs ? { ar: m.awayAr, badge: m.ab, gf: m.as, ga: m.hs, opp: m.homeAr } : null);
+      if (!winner) continue;
+      if (!star || d > star.diff) star = Object.assign({ diff: d, round: last.round }, winner);
+    }
+  }
+  return {
+    attack: best('gf', (a, b) => a > b),
+    defence: (function () { let w = null; for (const r of table) { if (!w || r.ga < w.value) w = { ar: r.ar, badge: r.badge, value: r.ga }; } return w; })(),
+    form: form.slice(0, 5),
+    star,
+    played: played.length,
+  };
+}
 
 async function botolaBuild() {
   const season = botolaSeason();
@@ -199,8 +246,7 @@ async function botolaBuild() {
       j = await tsdbGet('/eventsround.php?id=' + BOTOLA_ID + '&r=' + r + '&s=' + season);
       fail = 0;
     } catch (e) {
-      fail++;
-      note = 'r' + r + ' ' + e.message;
+      fail++; note = 'r' + r + ' ' + e.message;
       console.error('botola round ' + r + ':', e.message);
       if (fail >= 3) break;
       continue;
@@ -216,32 +262,36 @@ async function botolaBuild() {
   const all = [];
   const seen = {};
   for (const rd of rounds) for (const m of rd.ev) { if (!seen[m.id]) { seen[m.id] = 1; all.push(m); } }
+  all.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   const table = computeTable(all);
   const last = rounds.slice(-2).reverse();
+  const results = last.map((rd) => ({ round: rd.r, matches: rd.ev.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts))) }));
   const data = {
     league: 'البطولة المغربية',
     season,
     round: current ? current.r : (rounds.length ? rounds[rounds.length - 1].r : 0),
     current: current ? current.ev.sort((a, b) => String(a.ts).localeCompare(String(b.ts))) : [],
-    results: last.map((rd) => ({ round: rd.r, matches: rd.ev.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts))) })),
+    results,
     standings: table,
+    extras: extrasOf(all, table, results),
     matches: all.length,
     updated: new Date().toISOString(),
     source: 'TheSportsDB',
     note,
     partial: !!note,
   };
-  return data;
+  return { data, all };
 }
 
 async function botolaRefresh() {
-  const data = await botolaBuild();
+  const built = await botolaBuild();
+  const data = built.data;
   if (!data || !data.standings.length) throw new Error('botola empty');
   botola.data = data;
+  botola.all = built.all;
   botola.note = data.note || '';
   botola.t = Date.now();
-  botola.summary = null;
-  botola.sumAt = 0;
+  botola.summary = null; botola.sumAt = 0;
   return data;
 }
 
@@ -254,13 +304,67 @@ async function getBotola() {
   return { loading: true, league: 'البطولة المغربية', source: 'TheSportsDB', note: botola.note || '' };
 }
 
+const MATCH_SYS = 'نتا مغربي كتهضر بالدارجة المغربية ديال كل نهار، ماشي بالفصحى وماشي بأسلوب نشرة الأخبار. ' +
+  'غادي نعطيك أرقام حقيقية ديال ماتش من البطولة المغربية (الترتيب، النقط، آخر 5 ماتشات، المواجهات ديال هاد الموسم، الأهداف)، ونتا كتكتب قراية قصيرة (3 ولا 4 جمل) على الماتش كيفاش غادي تحكيها لصاحبك. ' +
+  'قواعد صارمة:\n' +
+  '1. استعمل الدارجة: "كي"، "كت"، "ديال"، "باش"، "هادشي"، "بزاف"، "شي"، "دابا"، "واخا"، "غير"، "على حساب"، "كيتكلمو"، "ماشي"، "غادي"، "عندو".\n' +
+  '2. ممنوع: شهدت، أعلنت، أكد، شدد، أوضح، بشكل كبير، خلال، في إطار، تجدر الإشارة، يُذكر أن، سجلت، يحتل، يتصدر.\n' +
+  '3. غير الأرقام اللي فالمعطيات. لا تخترع حتى لاعب ولا حتى هداف ولا حتى إحصائية ماشي مكتوبة.\n' +
+  '4. ماتديرش تشكيلة ولا رجل الماتش ولا أسماء لاعبين: هاد الحوايج ما كايناش فالمعطيات.\n' +
+  '5. بلا عنوان، بلا رموز، بلا نقاط فالبداية.';
+
+function matchDigest(m, home, away, hf, af, h2h) {
+  const L = [];
+  L.push('الماتش: ' + m.homeAr + ' ضد ' + m.awayAr + ' (الجولة ' + (m.round || '') + ')');
+  if (m.played) L.push('النتيجة: ' + m.homeAr + ' ' + m.hs + ' - ' + m.as + ' ' + m.awayAr);
+  if (home) L.push(m.homeAr + ': المركز ' + home.rank + '، ' + home.pts + ' نقطة ف' + home.played + ' ماتش، له ' + home.gf + ' عليه ' + home.ga);
+  if (away) L.push(m.awayAr + ': المركز ' + away.rank + '، ' + away.pts + ' نقطة ف' + away.played + ' ماتش، له ' + away.gf + ' عليه ' + away.ga);
+  if (hf && hf.length) L.push('آخر ماتشات ' + m.homeAr + ': ' + hf.map((x) => x.r + ' ضد ' + x.opp + ' ' + x.gf + '-' + x.ga).join('، '));
+  if (af && af.length) L.push('آخر ماتشات ' + m.awayAr + ': ' + af.map((x) => x.r + ' ضد ' + x.opp + ' ' + x.gf + '-' + x.ga).join('، '));
+  if (h2h && h2h.length) L.push('مواجهات هاد الموسم: ' + h2h.map((x) => x.homeAr + ' ' + x.hs + '-' + x.as + ' ' + x.awayAr).join('، '));
+  else L.push('مواجهات هاد الموسم: ما تلعبو حتى مرة.');
+  return L.join('\n').slice(0, 2500);
+}
+
+async function getBotolaMatch(id) {
+  if (!botola.data) { await getBotola(); return { loading: true }; }
+  const m = botola.all.find((x) => x.id === String(id));
+  if (!m) return { error: 'notfound' };
+  const home = botola.data.standings.find((r) => normName(r.team) === normName(m.home)) || null;
+  const away = botola.data.standings.find((r) => normName(r.team) === normName(m.away)) || null;
+  const hf = formOf(botola.all, m.home, m.id);
+  const af = formOf(botola.all, m.away, m.id);
+  const h2h = botola.all.filter((x) => x.played && x.id !== m.id && ((normName(x.home) === normName(m.home) && normName(x.away) === normName(m.away)) || (normName(x.home) === normName(m.away) && normName(x.away) === normName(m.home))));
+  const key = m.id;
+  let read = botola.reads.get(key);
+  if (!read) {
+    read = { text: '', at: 0 };
+    botola.reads.set(key, read);
+  }
+  if (!read.text || Date.now() - read.at > 6 * 60 * 60 * 1000) {
+    try {
+      const out = await require('./groq').chatChain(MATCH_SYS, matchDigest(m, home, away, hf, af, h2h), { maxInput: 2500, maxTokens: 300, temperature: 0.35 });
+      const txt = String(out || '').replace(/\*\*/g, '').replace(/^[*\-•\s]+/gm, '').trim();
+      if (txt && !/ما قدرتش/.test(txt)) { read.text = txt; read.at = Date.now(); }
+    } catch (e) { console.error('match read:', e.message); }
+  }
+  return {
+    match: m,
+    home, away,
+    homeForm: hf, awayForm: af,
+    h2h: h2h.map((x) => ({ id: x.id, homeAr: x.homeAr, awayAr: x.awayAr, hs: x.hs, as: x.as, date: x.date })),
+    read: read.text,
+    source: 'TheSportsDB',
+  };
+}
+
 const BOTOLA_SYS = 'نتا مغربي كتهضر بالدارجة المغربية ديال كل نهار، ماشي بالفصحى وماشي بأسلوب نشرة الأخبار. ' +
   'غادي نعطيك أرقام حقيقية ديال البطولة المغربية (الترتيب، نتايج الجولة، المباريات الجاية)، ونتا كتكتب ملخص قصير (3 ولا 4 جمل) كيفاش غادي تحكي هادشي لصاحبك. ' +
   'قواعد صارمة:\n' +
   '1. استعمل الدارجة: "كي"، "كت"، "ديال"، "باش"، "هادشي"، "بزاف"، "شي"، "دابا"، "واخا"، "غير"، "على حساب"، "كيتكلمو"، "ماشي"، "واخا هكاك"، "غادي".\n' +
   '2. ممنوع هاد الكلمات ديال الفصحى: شهدت، أعلنت، أكد، شدد، أوضح، بشكل كبير، خلال، في إطار، تجدر الإشارة، يُذكر أن، من جهة أخرى، سجلت، ارتفعت وتيرة، يحتل، يتصدر.\n' +
-  '3. غير الأرقام والأسماء اللي فالمعطيات. لا تخترع حتى نتيجة ولا حتى فريق ولا حتى رقم. إلا ما كاينش شي حاجة، ما تقولهاش.\n' +
-  '4. ماتكتبش جدول ولا لائحة، غير جمل متبوعين.\n' +
+  '3. غير الأرقام والأسماء اللي فالمعطيات. لا تخترع حتى نتيجة ولا حتى فريق ولا حتى رقم.\n' +
+  '4. ماتكتبش جدول ولا لائحة، غير جمل متبوعين. ماتدكورش لاعبين ولا هدافين (ما كايناش عندنا).\n' +
   '5. بلا عنوان، بلا رموز، بلا نقاط فالبداية، وبلا ما تقول "الملخص".';
 
 function botolaDigest(d) {
@@ -273,7 +377,7 @@ function botolaDigest(d) {
     lines.push('من اللخر:\n' + bot.join('\n'));
   }
   if (d.current && d.current.length) {
-    lines.push('مباريات الجولة ' + d.round + ':\n' + d.current.map((m) => m.homeAr + ' ضد ' + m.awayAr + (m.time ? ' (الساعة ' + m.time + ' UTC)' : '')).join('\n'));
+    lines.push('مباريات الجولة ' + d.round + ':\n' + d.current.map((m) => m.homeAr + ' ضد ' + m.awayAr + (m.time ? ' (الساعة ' + m.time + ')' : '')).join('\n'));
   }
   for (const rd of (d.results || []).slice(0, 1)) {
     lines.push('نتايج الجولة ' + rd.round + ':\n' + rd.matches.filter((m) => m.played).map((m) => m.homeAr + ' ' + m.hs + '-' + m.as + ' ' + m.awayAr).join('\n'));
@@ -295,4 +399,4 @@ async function getBotolaSummary() {
   return { summary: botola.summary || '', updated: d.updated, loading: !botola.summary };
 }
 
-module.exports = { getFootball, LEAGUES, getBotola, getBotolaSummary };
+module.exports = { getFootball, LEAGUES, getBotola, getBotolaSummary, getBotolaMatch };
