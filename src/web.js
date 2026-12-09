@@ -76,6 +76,56 @@ async function recordPing(id, clean) {
   return isNew;
 }
 function countMsg() { const day = dayKey(); chit(`mday-${day}`); chit('mtotal'); }
+
+// زوار: آخر 500 زيارة، كيتحيدو تلقائيا من بعد 24 ساعة. غير الأدمن (STATS_KEY) كيشوفهم.
+const VISIT_TTL_MS = 24 * 3600 * 1000;
+const VISIT_MAX = 500;
+const visits = [];
+const geoCache = new Map();
+function pruneVisits() {
+  const cut = Date.now() - VISIT_TTL_MS;
+  while (visits.length && visits[0].t < cut) visits.shift();
+  if (visits.length > VISIT_MAX) visits.splice(0, visits.length - VISIT_MAX);
+}
+async function geoOf(ip) {
+  if (!ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1|fc|fd)/i.test(ip)) return null;
+  const c = geoCache.get(ip);
+  if (c && Date.now() - c.t < 86400000) return c.v;
+  let v = null;
+  try {
+    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(4000) });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && j.success !== false) v = { country: j.country || '', city: j.city || '' };
+    }
+  } catch {}
+  geoCache.set(ip, { t: Date.now(), v });
+  if (geoCache.size > 1000) geoCache.clear();
+  return v;
+}
+function recordVisit(ip, ua) {
+  if (!ip || ip === 'x') return;
+  const e = { t: Date.now(), ip, ua: String(ua || '').slice(0, 120), country: '', city: '' };
+  visits.push(e); pruneVisits();
+  geoOf(ip).then((g) => { if (g) { e.country = g.country; e.city = g.city; } }).catch(() => {});
+}
+function visitorsView() {
+  pruneVisits();
+  return {
+    retention_hours: 24,
+    note: 'غير الأدمن كيشوف هادشي. كيتحيد من بعد 24 ساعة.',
+    count: visits.length,
+    unique_ips: new Set(visits.map((v) => v.ip)).size,
+    items: visits.slice(-100).reverse().map((v) => ({
+      time: new Date(v.t).toISOString(),
+      ip: v.ip,
+      country: v.country || '؟',
+      city: v.city || '',
+      device: /mobile|android|iphone|ipad/i.test(v.ua) ? 'phone' : 'desktop',
+    })),
+  };
+}
+
 let statsCache = null;
 async function getStats() {
   if (statsCache && Date.now() - statsCache.t < 60000) return statsCache.v;
@@ -129,6 +179,7 @@ async function handleApi(req, res, url) {
     let id = ''; try { id = String(JSON.parse(b).id || ''); } catch {}
     if (!/^[a-z0-9]{10,32}$/.test(id)) return json(res, 400, { ok: false });
     recordPing(id, !isBot(req)).catch(() => {});
+    if (!isBot(req)) recordVisit(ip, req.headers['user-agent']);
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
@@ -137,6 +188,7 @@ async function handleApi(req, res, url) {
     const ok = key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
     if (!ok) return json(res, 404, { error: 'not found' });
     const s = await getStats();
+    s.visitors = visitorsView();
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
@@ -381,7 +433,13 @@ async function handleApi(req, res, url) {
 
 function serveStatic(req, res, url) {
   let p = url.pathname === '/' ? '/index.html' : url.pathname;
-  if (p === '/stats.html') return false;
+  if (p === '/stats.html') {
+    // صفحة الإحصائيات كتبان غير للأدمن: خاصها STATS_KEY فـ ?k=
+    const sk = process.env.STATS_KEY || '';
+    const gk = String(url.searchParams.get('k') || '');
+    const okk = sk.length >= 16 && gk.length === sk.length && crypto.timingSafeEqual(Buffer.from(gk), Buffer.from(sk));
+    if (!okk) return false;
+  }
   const icon = ICONS[p.slice(1)];
   if (icon) {
     res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
