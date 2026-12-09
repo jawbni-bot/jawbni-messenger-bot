@@ -1,7 +1,7 @@
 // تبويب الكرة: البطولة المغربية من /api/football/botola، والدوريات الأوروبية من /api/football (ESPN)
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var inited = false, seq = 0, timer = null, pollTimer = null, lastData = null, openMatch = null;
+  var inited = false, seq = 0, timer = null, pollTimer = null, lastData = null, openMatch = null, selRound = 0;
   var leagues = [
     { id: 'botola', name: 'البطولة المغربية' },
     { id: 'eng.1', name: 'الإنجليزي' },
@@ -107,10 +107,15 @@
     var cur = d.current || [];
     html += '<h3 class="fb-sec">مباريات الجولة ' + esc(d.round) + '</h3>';
     html += cur.length ? cur.map(matchCard).join('') : '<div class="fb-empty">ما كاينش مباريات مبرمجة فهاد الجولة دابا.</div>';
-    var res = (d.results || [])[0];
-    if (res && res.matches && res.matches.length) {
-      html += '<h3 class="fb-sec">آخر النتائج <span class="fb-sec-sub">الجولة ' + esc(res.round) + '</span></h3>';
-      html += res.matches.filter(function (m) { return m.played; }).map(matchCard).join('');
+    var rounds = d.rounds || [];
+    if (rounds.length) {
+      if (!selRound) selRound = rounds[0].round;
+      var pick = rounds.find(function (x) { return x.round === selRound; }) || rounds[0];
+      html += '<h3 class="fb-sec">نتايج الدورات <span class="fb-sec-sub">دوس على الدورة</span></h3>';
+      html += '<div class="fb-chips fb-rounds">' + rounds.map(function (x) {
+        return '<button type="button" class="fb-chip' + (x.round === pick.round ? ' on' : '') + '" data-round="' + x.round + '">' + x.round + '</button>';
+      }).join('') + '</div>';
+      html += pick.matches.filter(function (m) { return m.played; }).map(matchCard).join('');
     }
     html += extrasHtml(d.extras);
     html += '<h3 class="fb-sec">الترتيب</h3>' + tableHtml(d.standings);
@@ -268,6 +273,8 @@
       if (b && +b.getAttribute('data-day') !== curDay) { curDay = +b.getAttribute('data-day'); load(); }
     });
     $('fb-body').addEventListener('click', function (e) {
+      var rb = e.target.closest ? e.target.closest('[data-round]') : null;
+      if (rb) { selRound = +rb.getAttribute('data-round'); if (lastData) { renderBotola(lastData); window.scrollTo(0, 0); } return; }
       var card = e.target.closest ? e.target.closest('[data-match]') : null;
       if (card) openMatchDetail(card.getAttribute('data-match'));
     });
