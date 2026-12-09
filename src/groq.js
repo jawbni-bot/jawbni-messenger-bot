@@ -93,10 +93,13 @@ function providerOf(entry) { return (PROVIDERS[entry.provider] || PROVIDERS.groq
 async function callEntry(fetchImpl, entry, payload) {
   const p = providerOf(entry);
   if (!p.key) throw new Error('مفتاح ' + entry.provider + ' ناقص');
+  const body = { ...payload, model: entry.model };
+  // Gemini كيصرف توكنز على "التفكير" قبل الجواب، وهادشي كيقص الجواب. كنقصو التفكير ونوسعو السقف.
+  if (entry.provider === 'google') { body.reasoning_effort = 'low'; body.max_tokens = Math.max(Number(body.max_tokens) || 0, 2200); }
   return fetchImpl(p.url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
-    body: JSON.stringify({ ...payload, model: entry.model }),
+    body: JSON.stringify(body),
   });
 }
 
