@@ -60,6 +60,11 @@ async function handleMessage(psid, text, deps = {}) {
     default: {
       await d.msg.sendAction(psid, 'typing_on');
       try {
+        if (require('./news').isNewsRequest(r.text)) {
+          const nr = await require('./news').newsAnswer(r.text);
+          await d.msg.sendText(psid, nr);
+          return 'news';
+        }
         const answer = await d.ask(r.text);
         await d.msg.sendText(psid, answer);
         return 'chat';
