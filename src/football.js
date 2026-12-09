@@ -352,7 +352,16 @@ async function getBotolaMatch(id) {
   if (!read.text || Date.now() - read.at > 6 * 60 * 60 * 1000) {
     try {
       const out = await require('./groq').chatChain(MATCH_SYS, matchDigest(m, home, away, hf, af, h2h), { maxInput: 2500, maxTokens: 300, temperature: 0.35 });
-      const txt = String(out || '').replace(/\*\*/g, '').replace(/^[*\-•\s]+/gm, '').trim();
+      let txt = String(out || '').replace(/\*\*/g, '').replace(/^[*\-•\s]+/gm, '').trim();
+      // حماية: إلا ذكر فريق ماشي فالمعطيات، كنرفضو القراية كاملة (باش ما نخترعوش)
+      const allowed = {};
+      allowed[m.homeAr] = 1; allowed[m.awayAr] = 1;
+      for (const x of hf) allowed[x.opp] = 1;
+      for (const x of af) allowed[x.opp] = 1;
+      for (const x of h2h) { allowed[x.homeAr] = 1; allowed[x.awayAr] = 1; }
+      let bad = false;
+      for (const k in AR_TEAMS) { const nm = AR_TEAMS[k]; if (txt.indexOf(nm) >= 0 && !allowed[nm]) { bad = true; break; } }
+      if (bad) { console.error('match read rejected: unknown team'); txt = ''; }
       if (txt && !/ما قدرتش/.test(txt)) { read.text = txt; read.at = Date.now(); }
     } catch (e) { console.error('match read:', e.message); }
   }
