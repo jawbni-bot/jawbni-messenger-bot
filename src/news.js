@@ -95,25 +95,9 @@ const NEWS_SYS = 'نتا كتلخص الأخبار بالدارجة المغرب
   'بلا عنوان، بلا رموز، بلا نقاط فالبداية، وبلا ما تقول "الملخص".';
 
 async function summarize(item) {
-  if (!config.groqKey || !item.text || item.text.length < 80) return '';
-  const res = await fetch(config.groqUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
-    body: JSON.stringify({
-      model: config.groqModel,
-      messages: [
-        { role: 'system', content: NEWS_SYS },
-        { role: 'user', content: item.title + '\n\n' + item.text.slice(0, 3500) },
-      ],
-      temperature: 0.3,
-      max_tokens: 220,
-    }),
-    signal: AbortSignal.timeout(25000),
-  });
-  if (!res.ok) throw new Error('groq ' + res.status);
-  const j = await res.json();
-  const out = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
-  return String(out).replace(/^[*\-•\s]+/gm, '').replace(/\*\*/g, '').trim();
+  if (!item.text || item.text.length < 80) return '';
+  const out = await require('./groq').chatChain(NEWS_SYS, item.title + '\n\n' + item.text, { maxInput: 3500, maxTokens: 220, temperature: 0.3 });
+  return String(out || '').replace(/^[*\-•\s]+/gm, '').replace(/\*\*/g, '').trim();
 }
 
 async function ensureSummaries() {
