@@ -351,3 +351,17 @@ html,body{overflow-x:hidden;max-width:100%}
 .legacy-ios #chat-view #modebar button{background:rgba(255,255,255,.3);-webkit-backdrop-filter:none;backdrop-filter:none}
 .legacy-ios[data-theme=dark] #chat-view #modebar button{background:rgba(54,48,128,.35)}
 .legacy-ios #chat-view #modebar button.on{background:#6366f1}
+
+/* v65: نسخة الحاسوب (>=1100px): القائمة (الأقسام + المحادثات + الذاكرة) ديما فاليمين، والشات فعمود مريح. التيليفون ما تبدلش */
+@media (min-width:1100px){
+  body{padding-right:340px}
+  #drawer,#drawer[hidden]{display:flex!important;position:fixed;top:0;bottom:0;right:0;left:auto;width:340px;z-index:6;pointer-events:none}
+  #drawer .dbg{display:none}
+  #drawer .dpanel{pointer-events:auto;width:100%;height:100%;border-radius:0;animation:none;border-width:0 0 0 1px;padding-top:20px}
+  #dclose,#menu{display:none}
+  .app{max-width:860px}
+  #dnav{grid-template-columns:1fr}
+  .row .m{max-width:78%}
+  #chat-view #modebar,#chat-view:not(.empty) #modebar{left:max(14px,calc((100vw - 340px) / 2 - 450px))}
+  #install{inset-inline:auto 360px;margin:0}
+}
