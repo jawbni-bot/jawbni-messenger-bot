@@ -78,6 +78,8 @@ const PROVIDERS = {
   groq: () => ({ url: config.groqUrl, key: config.groqKey }),
   google: () => ({ url: config.geminiUrl, key: config.geminiKey }),
   openrouter: () => ({ url: config.openrouterUrl, key: config.openrouterKey }),
+  // Cloudflare: الموديل كيدخل فالرابط، والجواب كيرجع فـ result.response
+  cloudflare: () => ({ url: config.cloudflareAccount ? config.cloudflareUrl + config.cloudflareAccount + '/ai/run/' : '', key: config.cloudflareToken }),
 };
 
 // اللائحة كتجي من GROQ_MODELS: "openai/gpt-oss-120b,openai/gpt-oss-20b,google:gemini-2.5-flash"
@@ -94,6 +96,26 @@ function providerOf(entry) { return (PROVIDERS[entry.provider] || PROVIDERS.groq
 async function callEntry(fetchImpl, entry, payload) {
   const p = providerOf(entry);
   if (!p.key) throw new Error('مفتاح ' + entry.provider + ' ناقص');
+  if (entry.provider === 'cloudflare') {
+    if (!p.url) throw new Error('مفتاح cloudflare ناقص');
+    const body = { messages: payload.messages, max_tokens: payload.max_tokens, temperature: payload.temperature };
+    const r = await fetchImpl(p.url + entry.model, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
+      body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    const rr = (data && data.result) || {};
+    const text = String(rr.response || (rr.choices && rr.choices[0] && rr.choices[0].message && rr.choices[0].message.content) || '');
+    const ok = !!r.ok && !!text;
+    return {
+      ok,
+      status: ok ? 200 : (r.status || 502),
+      json: async () => ({ choices: [{ message: { content: text } }], usage: rr.usage || null }),
+      text: async () => JSON.stringify((data && data.errors) || {}).slice(0, 400),
+    };
+  }
   const body = { ...payload, model: entry.model };
   // Gemini كيصرف توكنز على "التفكير" قبل الجواب، وهادشي كيقص الجواب. كنقصو التفكير ونوسعو السقف.
   if (entry.provider === 'google') { body.reasoning_effort = 'low'; body.max_tokens = Math.max(Number(body.max_tokens) || 0, 2200); }
