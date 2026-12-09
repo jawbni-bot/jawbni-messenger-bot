@@ -249,4 +249,26 @@ async function chatOnce(entryStr, userText, memory = [], fetchImpl = fetch) {
   } catch (e) { return { model: entryStr, status: 0, ms: Date.now() - t0, err: String(e.message).slice(0, 200) }; }
 }
 
-module.exports = { askGroq, chatGroq, extractFacts, cleanMemory, SYSTEM_PROMPT, chatOnce };
+// استعمال عام: system خاص + نص طويل، وكيدور على الموديلات إلا واحد ما خدمش (429...)
+async function chatChain(system, userText, opts = {}, fetchImpl = fetch) {
+  const payload = {
+    messages: [
+      { role: 'system', content: String(system || '') },
+      { role: 'user', content: String(userText || '').slice(0, opts.maxInput || 4000) },
+    ],
+    temperature: opts.temperature == null ? 0.3 : opts.temperature,
+    max_tokens: opts.maxTokens || 220,
+  };
+  for (const entry of modelChain()) {
+    try {
+      const res = await callEntry(fetchImpl, entry, payload);
+      if (!res.ok) { try { await res.text(); } catch (e) {} continue; }
+      const data = await res.json();
+      const text = data && data.choices && data.choices[0] && data.choices[0].message ? String(data.choices[0].message.content || '').trim() : '';
+      if (text) return text;
+    } catch (e) { continue; }
+  }
+  return '';
+}
+
+module.exports = { askGroq, chatGroq, extractFacts, cleanMemory, SYSTEM_PROMPT, chatOnce, chatChain };
