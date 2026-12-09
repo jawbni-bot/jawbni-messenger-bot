@@ -1,0 +1,17 @@
+.fb-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fb-chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--text);cursor:pointer;font:inherit;font-size:14px}
+.fb-chip.on{background:var(--accent,#7c5cff);color:#fff;border-color:transparent}
+.fb-title{margin:14px 2px 8px;font-size:17px}
+.fb-row{display:flex;align-items:center;gap:8px;padding:12px;border-radius:16px;margin-bottom:8px}
+.fb-badge{flex:0 0 auto;font-size:12px;background:var(--glass2);border:1px solid var(--line);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.fb-live{background:#d92d20;color:#fff;border-color:transparent}
+.fb-done{opacity:.75}
+.fb-team{flex:1;display:flex;align-items:center;gap:6px;min-width:0;font-size:14px}
+.fb-team img{width:22px;height:22px;object-fit:contain;flex:0 0 auto}
+.fb-team span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-home{justify-content:flex-end;text-align:right}
+.fb-home img{order:2}
+.fb-away{justify-content:flex-start}
+.fb-score{flex:0 0 auto;font-weight:700;font-size:16px;min-width:52px;text-align:center}
+.fb-vs{font-weight:400;opacity:.7;font-size:13px}
+.fb-refresh{margin:4px 0 10px}
