@@ -43,9 +43,12 @@
     ok.onclick = () => done(true); no.onclick = () => done(false); box.querySelector('.cfb').onclick = () => done(false);
   });
   const hist = () => (cur ? cur.msgs : []);
+  // العدد الحقيقي ديال الرسائل (حتى إلا تقصو القديمين فالتخزين)
+  const bump = (c, d) => { if (!c) return; if (!(c.n >= c.msgs.length)) c.n = c.msgs.length; c.n = Math.max(0, c.n + d); };
+  const cnt = (c) => Math.max(c.n || 0, c.msgs.length);
   const save = () => {
     try {
-      localStorage.setItem('jawbni-convs', JSON.stringify(convs.slice(0, 30).map((c) => ({ ...c, msgs: c.msgs.slice(-60) }))));
+      localStorage.setItem('jawbni-convs', JSON.stringify(convs.slice(0, 30).map((c) => ({ ...c, msgs: c.msgs.slice(-120), n: cnt(c) }))));
       localStorage.setItem('jawbni-mem', JSON.stringify(memory.slice(0, 40)));
       localStorage.setItem('jawbni-use', JSON.stringify(usage));
     } catch (e) {}
@@ -163,7 +166,7 @@
     showChips = false; $('chips').innerHTML = '';
     if (!cur) { convs = convs.filter((c) => !(c.msgs.length <= 2 && c.msgs[0] && c.msgs[0].role === 'user' && c.msgs[0].content.trim() === text.trim() && (c.mode || '') === (adminMode ? 'admin' : ''))); cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); saveLast(); }
     const first = !cur.msgs.length;
-    cur.msgs.push({ role: 'user', content: text });
+    bump(cur, 1); cur.msgs.push({ role: 'user', content: text });
     $('chat-view').classList.remove('empty');
     add('user', text);
     const tp = topicOf(text); if (tp) usage[tp] = (usage[tp] || 0) + 1;
@@ -175,19 +178,19 @@
       const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory: memOn ? memory : [], nomem: !memOn, wx: (function () { try { return localStorage.getItem('jawbni-wx-city'); } catch (e) { return null; } })(), mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
       const j = await r.json();
       typing.remove();
-      if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); mine.msgs.pop(); }
+      if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); bump(mine, -1); mine.msgs.pop(); }
       else {
-        mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply); speak(j.reply);
+        bump(mine, 1); mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply); speak(j.reply);
         const got = remember(j.memory_add);
         if (got.length) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'حفظت فالذاكرة: ' + got.join(' · '); msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
         convs = [mine, ...convs.filter((c) => c !== mine)];
       }
     } catch (e) {
-      typing.remove(); mine.msgs.pop();
+      typing.remove(); bump(mine, -1); mine.msgs.pop();
       add('bot', 'ما قدرتش نتصل. تأكد من الأنترنت وعاود. (إلا كان السيرفر نعس، كيحتاج شي 50 ثانية يفيق)', 'err');
     }
     if (!mine.msgs.length) { convs = convs.filter((c) => c !== mine); if (cur === mine) cur = null; }
-    save(); sendBtn.disabled = false; input.focus();
+    save(); try { renderDrawer(); } catch (e) {} sendBtn.disabled = false; input.focus();
   }
   // نسد قائمة النسخ/واتساب ديال النظام (تحديد النص) إلا تلمس فبلاصة أخرى ولا سكرولا ولا بعتي رسالة
   const clearSel = () => { try { const sl = window.getSelection(); if (sl && !sl.isCollapsed) sl.removeAllRanges(); } catch (e) {} };
@@ -217,7 +220,7 @@
       const li = document.createElement('li'); if (cur === c) li.className = 'cur';
       const b = document.createElement('button'); b.className = 'ci';
       const t = document.createElement('b'); t.textContent = c.title || 'محادثة';
-      const s = document.createElement('small'); s.textContent = dateStr(c.t) + ' · ' + c.msgs.length + ' رسالة';
+      const s = document.createElement('small'); s.textContent = dateStr(c.t) + ' · ' + cnt(c) + ' رسالة';
       b.appendChild(t); b.appendChild(s);
       b.onclick = () => { cur = c; render(); tab('chat'); closeDrawer(); };
       const rm = document.createElement('button'); rm.className = 'icon-btn'; rm.setAttribute('aria-label', 'حيد'); rm.innerHTML = ic('trash');
@@ -431,19 +434,33 @@
   };
 
   // التلخيص بالدارجة
+  let sumRun = false;
+  const SUM_YT = /^https?:\/\/((www|m)\.)?(youtube\.com\/(watch\?(.*&)?v=|shorts\/|live\/)|youtu\.be\/)[\w-]{11}([&?#/].*)?$/i;
+  $('sum-form').setAttribute('novalidate', 'novalidate');
   $('sum-form').onsubmit = async (e) => {
     e.preventDefault();
-    const v = $('sum-in').value.trim(); if (!v) return;
-    const st = $('sum-status'), btn = $('sum-btn');
-    btn.disabled = true; st.textContent = 'كنشوف الفيديو ونلخص... (ممكن ياخد دقيقة)'; $('sum-out').hidden = true;
+    if (sumRun) { return; }
+    const st = $('sum-status'), btn = $('sum-btn'), out = $('sum-out');
+    let v = $('sum-in').value.trim();
+    const bad = (msg) => { st.className = 'err'; st.setAttribute('role', 'alert'); st.textContent = msg; out.hidden = true; try { st.scrollIntoView({ block: 'nearest' }); } catch (x) {} };
+    if (!v) return bad('لصق الرابط ديال الفيديو الأول.');
+    if (!/^https?:\/\//i.test(v) && /^(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)) v = 'https://' + v;
+    if (!/^https?:\/\/\S+$/i.test(v)) return bad('هادشي ماشي رابط. لصق رابط كامل بحال: https://youtube.com/watch?v=...');
+    if (!SUM_YT.test(v)) return bad(/^https?:\/\/((www|m)\.)?(youtube\.com|youtu\.be)/i.test(v) ? 'هاد رابط يوتيوب ماشي ديال فيديو (يمكن قناة ولا لائحة). جرب رابط فيديو واحد، من زر "مشاركة" فيوتيوب.' : 'التلخيص خدام غير مع يوتيوب. لصق رابط فيديو من youtube.com ولا youtu.be. (الفيديوهات د TikTok وInstagram كيتحملو من تبويب "تحميل".)');
+    sumRun = true; btn.disabled = true; btn.textContent = 'كنلخص...'; out.hidden = true;
+    st.className = 'busy'; st.removeAttribute('role'); st.innerHTML = '<i class="sp"></i><span>كنشوف الفيديو ونلخص... ممكن ياخد حتى دقيقة، ما تسدش الصفحة.</span>';
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 125000);
     try {
-            const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: v }) });
+      const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: v }), signal: ac.signal });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.error || 'وقع مشكل، عاود جرب.');
-      $('sum-text').textContent = d.summary; $('sum-out').hidden = false;
-      st.textContent = '';
-    } catch (err) { st.textContent = err.message; }
-    btn.disabled = false;
+      if (!r.ok) throw new Error(d.error || 'وقع مشكل فالتلخيص، عاود جرب من بعد شوية.');
+      if (!d.summary) throw new Error('ما جاش تلخيص. جرب فيديو آخر ولا عاود من بعد شوية.');
+      $('sum-text').textContent = d.summary; out.hidden = false;
+      st.className = ''; st.textContent = '';
+    } catch (err) {
+      const msg = err && err.name === 'AbortError' ? 'الفيديو طول بزاف وما قدرناش نكملو. جرب فيديو أقصر ولا عاود من بعد شوية.' : (err && /Failed to fetch|NetworkError|Load failed/i.test(err.message) ? 'ماكايناش الأنترنت ولا السيرفر ما جاوبش. تأكد من الأنترنت وعاود.' : (err && err.message) || 'وقع مشكل، عاود جرب.');
+      bad(msg);
+    } finally { clearTimeout(tm); sumRun = false; btn.disabled = false; btn.textContent = 'لخص'; }
   };
   $('sum-copy').onclick = async () => { try { await navigator.clipboard.writeText($('sum-text').textContent); $('sum-copy').textContent = 'تنسخ ✓'; } catch (e) { $('sum-copy').textContent = 'ما تنسخش'; } setTimeout(() => { $('sum-copy').textContent = 'نسخ'; }, 1500); };
 
