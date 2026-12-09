@@ -5,6 +5,11 @@ module.exports = {
   appSecret: process.env.APP_SECRET || '',
   groqKey: process.env.GROQ_API_KEY || '',
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  groqFallbackModel: process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b',
+  // لائحة الموديلات بالترتيب (كل موديل عندو حصتو). "google:model" كتعني Gemini.
+  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b',
+  geminiKey: process.env.GEMINI_API_KEY || '',
+  geminiUrl: process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
   groqVisionModel: process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b',
   groqSttModel: process.env.GROQ_STT_MODEL || 'whisper-large-v3',
   groqUrl: process.env.GROQ_URL || 'https://api.groq.com/openai/v1/chat/completions',
