@@ -10,6 +10,18 @@ const { extractUrl, isSupportedUrl } = require('./links');
 const ICONS = require('./icons');
 const { getWeather } = require('./weather');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+// تنضيف الجواب: كانحيّدو نجوم الماركداون باش المستعمل ما يشوفش ** فالجواب
+function cleanOut(s) {
+  return String(s || '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .replace(/\*/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -140,69 +152,6 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
-  if (req.method === 'GET' && url.pathname === '/api/movies') {
-    if (limited(ip, 'mv', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
-      const free = url.searchParams.get('free') === '1';
-      const cat = String(url.searchParams.get('cat') || '');
-      const movies = await require('./movies').getMovies(free ? 'free' : (q ? 'search' : 'top'), q, cat);
-      res.setHeader('cache-control', 'public, max-age=300');
-      return json(res, 200, { movies });
-    } catch (e) {
-      console.error('movies error:', e.message);
-      return json(res, 502, { error: 'الأفلام ما جاوش دابا، عاود جرب من بعد.' });
-    }
-  }
-  // بروكسي صور المانغا: الأغلفة والصفحات كيدوزو من سيرفر جاوبني باش يبانو فالتيليفون (بعض شبكات *6 كتحجب نطاق MangaDex مباشرة)
-  async function proxyImg(res, imgUrl) {
-    const r = await fetch(imgUrl, { headers: { 'user-agent': 'Jawbni/1.0 https://jawbni-messenger-bot.onrender.com' }, signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw new Error('img ' + r.status);
-    const buf = Buffer.from(await r.arrayBuffer());
-    res.writeHead(200, { 'content-type': r.headers.get('content-type') || 'image/jpeg', 'cache-control': 'public, max-age=3600' });
-    res.end(buf);
-  }
-  const mgCover = url.pathname.match(/^\/api\/manga\/cover\/([0-9a-f-]{36})\/([A-Za-z0-9._-]+)$/);
-  if (req.method === 'GET' && mgCover) {
-    try { await proxyImg(res, 'https://uploads.mangadex.org/covers/' + mgCover[1] + '/' + mgCover[2] + '.256.jpg'); return; }
-    catch (e) { res.writeHead(502); res.end(); return; }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/manga/page') {
-    const u = String(url.searchParams.get('u') || '');
-    let host = '';
-    try { host = new URL(u).hostname; } catch (e) {}
-    if (!host.endsWith('.mangadex.network') && host !== 'uploads.mangadex.org') { res.writeHead(400); res.end(); return; }
-    try { await proxyImg(res, u); return; }
-    catch (e) { res.writeHead(502); res.end(); return; }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/manga') {
-    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
-      const type = ['top', 'search', 'manga', 'manhwa', 'manhua'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : 'top';
-      const manga = await require('./manga').getManga(q ? 'search' : type, q);
-      res.setHeader('cache-control', 'public, max-age=300');
-      return json(res, 200, { manga });
-    } catch (e) {
-      console.error('manga error:', e.message);
-      return json(res, 502, { error: 'المانغا ما جاتش دابا، عاود جرب من بعد.' });
-    }
-  }
-  const mgCh = url.pathname.match(/^\/api\/manga\/([0-9a-f-]{36})\/chapters$/);
-  if (req.method === 'GET' && mgCh) {
-    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const chapters = await require('./manga').getChapters(mgCh[1]);
-      return json(res, 200, { chapters });
-    } catch (e) { return json(res, 502, { error: 'الفصول ما جاوش دابا.' }); }
-  }
-  const mgPg = url.pathname.match(/^\/api\/manga\/chapter\/([0-9a-f-]{36})\/pages$/);  if (req.method === 'GET' && mgPg) {
-    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const pages = await require('./manga').getPages(mgPg[1]);
-      return json(res, 200, { pages });
-    } catch (e) { return json(res, 502, { error: 'الصفحات ما جاوش دابا.' }); }
-  }
   if (req.method === 'GET' && url.pathname === '/api/weather') {
     if (limited(ip, 'wx', 40)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
@@ -240,7 +189,7 @@ async function handleApi(req, res, url) {
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
       let wxExtra = '';
       if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
-      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
+      const reply = cleanOut(await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra));
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
       const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       if (!isBot(req) && Array.isArray(body.messages) && body.messages.length && body.messages[body.messages.length - 1].role === 'user') countMsg();
