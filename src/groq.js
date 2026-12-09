@@ -63,7 +63,7 @@ function cleanMemory(memory) {
 }
 
 let visionModelCache = '';
-async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', images = []) {
+async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', images = [], extra = '') {
   const admin = mode === 'admin';
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
   const msgs = (Array.isArray(history) ? history : [])
@@ -81,7 +81,7 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
     body: JSON.stringify({
       model,
-      messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
+      messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) + (admin ? '' : extra) }, ...msgs],
       temperature: admin ? 0.4 : 0.7,
       max_tokens: imgs.length ? 1200 : admin ? 1600 : 1600,
     }),
