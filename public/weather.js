@@ -128,6 +128,7 @@
       h += '<div class="wx-d"><span class="n">' + dayName(x.date, i) + '</span>' + icon(x.sym) + '<span class="ds">' + desc(x.sym) + '</span><span class="hi">' + N(x.max) + '°</span><span class="lo">' + N(x.min) + '°</span></div>';
     });
     h += '</div>';
+    var now = new Date();
     var a = d.hourly.map(function (x) { return x.t; });
     h += '<button type="button" id="wx-tog" class="lnk wx-tog">تفاصيل أكثر</button><div id="wx-more" hidden><div class="wx-grid">' +
       '<div><div class="in"><span>كيحس بيه بحال</span><b>' + N(Math.round(c.feels)) + '°</b></div></div>' +
@@ -137,6 +138,7 @@
       '<div><div class="in"><span>شتا هاد الساعة</span><b>' + c.rain + ' ملم</b></div></div>' +
       '<div><div class="in"><span>24 ساعة الجايين</span><b>' + N(Math.round(Math.min.apply(null, a))) + '° / ' + N(Math.round(Math.max.apply(null, a))) + '°</b></div></div></div>' +
       '<p class="wx-credit">«كيحس بيه» تقريبي · ملم = كمية الشتا</p></div>' +
+      '<p class="wx-credit wx-upd">آخر تحديث: ' + N(('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2)) + '</p>' +
       '<p class="wx-credit" dir="ltr">Data: MET Norway / yr.no</p>';
     $('wx-body').innerHTML = h;
     $('wx-tog').onclick = function () { var m = $('wx-more'); m.hidden = !m.hidden; this.textContent = m.hidden ? 'تفاصيل أكثر' : 'خبي التفاصيل'; };
