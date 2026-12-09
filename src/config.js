@@ -7,7 +7,10 @@ module.exports = {
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   groqFallbackModel: process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b',
   // لائحة الموديلات بالترتيب (كل موديل عندو حصتو). "google:model" كتعني Gemini.
-  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b,google:gemini-3.5-flash,google:gemini-3.5-flash-lite,openrouter:google/gemma-4-31b-it:free,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free',
+  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b,google:gemini-3.5-flash,google:gemini-3.5-flash-lite,openrouter:google/gemma-4-31b-it:free,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  cloudflareToken: process.env.CLOUDFLARE_API_TOKEN || '',
+  cloudflareAccount: process.env.CLOUDFLARE_ACCOUNT_ID || '',
+  cloudflareUrl: 'https://api.cloudflare.com/client/v4/accounts/',
   openrouterKey: process.env.OPENROUTER_API_KEY || '',
   openrouterUrl: process.env.OPENROUTER_URL || 'https://openrouter.ai/api/v1/chat/completions',
   geminiKey: process.env.GEMINI_API_KEY || '',
