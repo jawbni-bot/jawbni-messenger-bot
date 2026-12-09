@@ -63,10 +63,10 @@
       .then(function (d) {
         var pages = d.pages || [];
         $('mg-reader').innerHTML = '<button type="button" id="mg-rx" class="primary">رجوع للفصول</button><h4>' + esc(curTitle) + '</h4>' +
-          pages.map(function (p) { return '<img src="' + esc(p) + '" alt="" loading="lazy">'; }).join('');
+          pages.map(function (p) { return '<img src="' + esc(p) + '" alt="" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src=this.src.replace(\'/data-saver/\',\'/data/\');}else if(!this.dataset.fb2){this.dataset.fb2=1;this.src=\'/api/manga/page?u=\'+encodeURIComponent(this.src);}">'; }).join('');
         $('mg-rx').onclick = function () { $('mg-reader').innerHTML = ''; $('mg-reader').hidden = true; };
       })
-      .catch(function () { $('mg-reader').innerHTML = '<div id="mv-msg">ما قدرناش نجيبو صفحات هاد الفصل.</div>'; });
+      .catch(function () { $('mg-reader').innerHTML = '<div id="mv-msg">ما قدرناش نجيبو صفحات هاد الفصل. جرب فصل آخر ولا عاود.<br><br><button type="button" class="primary" id="mg-pr">عاود</button></div>'; var b = $('mg-pr'); if (b) b.onclick = function () { readChapter(chId); }; });
   }
   function init() {
     if (inited) return; inited = true;
