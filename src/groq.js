@@ -80,6 +80,8 @@ const PROVIDERS = {
   openrouter: () => ({ url: config.openrouterUrl, key: config.openrouterKey }),
   // Cloudflare: الموديل كيدخل فالرابط، والجواب كيرجع فـ result.response
   cloudflare: () => ({ url: config.cloudflareAccount ? config.cloudflareUrl + config.cloudflareAccount + '/ai/run/' : '', key: config.cloudflareToken }),
+  // Cohere v2: الجواب كيرجع فـ message.content[].text
+  cohere: () => ({ url: config.cohereUrl, key: config.cohereKey }),
 };
 
 // اللائحة كتجي من GROQ_MODELS: "openai/gpt-oss-120b,openai/gpt-oss-20b,google:gemini-2.5-flash"
@@ -96,6 +98,25 @@ function providerOf(entry) { return (PROVIDERS[entry.provider] || PROVIDERS.groq
 async function callEntry(fetchImpl, entry, payload) {
   const p = providerOf(entry);
   if (!p.key) throw new Error('مفتاح ' + entry.provider + ' ناقص');
+  if (entry.provider === 'cohere') {
+    const body = { model: entry.model, messages: payload.messages, max_tokens: payload.max_tokens, temperature: payload.temperature };
+    const r = await fetchImpl(p.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
+      body: JSON.stringify(body),
+    });
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    const parts = (data && data.message && data.message.content) || [];
+    const text = parts.filter((x) => x && x.type === 'text').map((x) => x.text || '').join('').trim();
+    const ok = !!r.ok && !!text;
+    return {
+      ok,
+      status: ok ? 200 : (r.status || 502),
+      json: async () => ({ choices: [{ message: { content: text } }], usage: (data && data.usage && data.usage.tokens) || null }),
+      text: async () => JSON.stringify((data && data.message) || {}).slice(0, 400),
+    };
+  }
   if (entry.provider === 'cloudflare') {
     if (!p.url) throw new Error('مفتاح cloudflare ناقص');
     const body = { messages: payload.messages, max_tokens: payload.max_tokens, temperature: payload.temperature };
