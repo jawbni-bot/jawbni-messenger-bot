@@ -221,6 +221,18 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'الأخبار ما جاوش دابا، عاود جرب من بعد.' });
     }
   }
+  if (req.method === 'GET' && url.pathname === '/api/news/article') {
+    if (limited(ip, 'nart', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const a = await require('./news').getArticle(String(url.searchParams.get('id') || ''));
+      if (!a) return json(res, 404, { error: 'ما لقيتش هاد الخبر.' });
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, a);
+    } catch (e) {
+      console.error('news article error:', e.message);
+      return json(res, 502, { error: 'ما قدرتش نجيب هاد الخبر دابا.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/movies') {
     if (limited(ip, 'mv', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
