@@ -5,33 +5,11 @@ const crypto = require('crypto');
 const config = require('./config');
 const { chatGroq, extractFacts } = require('./groq');
 const { download, cleanup, QUALITIES } = require('./downloader');
-const { extractUrl, isSupportedUrl } = require('./links');
+const { extractUrl, isSupportedUrl, isDirectVideo, isArchiveUrl } = require('./links');
 
 const ICONS = require('./icons');
 const { getWeather } = require('./weather');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-// تنضيف الجواب: كانحيّدو نجوم الماركداون باش المستعمل ما يشوفش ** فالجواب
-function cleanOut(s) {
-  return String(s || '')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/__([^_]+)__/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/^#{1,6}\s*/gm, '')
-    .replace(/^\s*\*\s+/gm, '- ')
-    .replace(/\*/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
-}
-
-// كانحيّدو من الجواب أي تأكيد كيقول للمستعمل أننا حفظنا شي حاجة.
-// التأكيد الحقيقي كيجي من التطبيق بوحدو ملي كتتزاد معلومة فالذاكرة.
-function dropSaveClaims(s) {
-  const out = String(s || '')
-    .replace(/(تم حفظ المعلومة|تم الحفظ|حفظت ليك الملاحظة|حفظت الملاحظة|حفظت ليك|حفظتها ليك|حفظتها|سجلتها ليك|سجلتها|تم تسجيلها)\s*[:،,.\-–]*\s*/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .trim();
-  return out || 'واخا.';
-}
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -61,6 +39,28 @@ const jobs = new Map(); // id -> { status, size, url, error, started }
 const files = new Map(); // id -> { file, dir, size, name, timer }
 let activeDownloads = 0;
 const MAX_ACTIVE = 2;
+// الأفلام المجانية قانونا (archive.org وروابط مباشرة) عندها سقف أكبر من الفيديوهات القصيرة
+const FILM_MAX_MB = Number(process.env.MAX_FILM_MB) || 300;
+
+// كتحول صفحة ديال archive.org لرابط مباشر ديال الفيلم (أصغر ملف mp4/webm تحت السقف)
+async function resolveArchiveFilm(link) {
+  const u = new URL(link);
+  const m = u.pathname.match(/^\/(?:details|download|embed)\/([^/]+)/);
+  if (!m) return null;
+  const id = decodeURIComponent(m[1]);
+  if (/^\/download\//.test(u.pathname) && /\.(mp4|webm|m4v|ogv)$/i.test(u.pathname)) return link;
+  const r = await fetch('https://archive.org/metadata/' + encodeURIComponent(id), { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) return null;
+  const j = await r.json();
+  const cap = FILM_MAX_MB * 1048576;
+  const files = (j.files || []).filter((f) => /\.(mp4|webm|m4v|ogv)$/i.test(String(f.name || '')));
+  const ok = files.filter((f) => { const s = Number(f.size || 0); return s > 0 && s <= cap; });
+  if (!ok.length) return null;
+  const rank = (f) => (/\.mp4$/i.test(String(f.name)) ? 2 : 1);
+  ok.sort((a, b) => (rank(b) - rank(a)) || (Number(b.size) - Number(a.size)));
+  const name = String(ok[0].name).split('/').map(encodeURIComponent).join('/');
+  return 'https://archive.org/download/' + encodeURIComponent(id) + '/' + name;
+}
 const TTL_MS = 20 * 60 * 1000;
 
 function dropFile(id) {
@@ -199,7 +199,7 @@ async function handleApi(req, res, url) {
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
       let wxExtra = '';
       if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
-      const reply = dropSaveClaims(cleanOut(await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra)));
+      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
       const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       if (!isBot(req) && Array.isArray(body.messages) && body.messages.length && body.messages[body.messages.length - 1].role === 'user') countMsg();
@@ -259,17 +259,27 @@ async function handleApi(req, res, url) {
     try { body = await readJson(req); } catch { return json(res, 400, { error: 'طلب ماشي صحيح' }); }
     const link = extractUrl(String(body.url || ''));
     if (link) { let h = ''; try { h = new URL(link).hostname; } catch (e) {} if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(h)) return json(res, 400, { error: 'يوتيوب كيمنع التحميل من السيرفر، وهاد الخدمة ما تقدرش تحمل منو. جرب TikTok ولا Instagram ولا Facebook. وإلا بغيتي تعرف شنو فيديو يوتيوب، استعمل تاب "لخص".' }); }
-    if (!link || !isSupportedUrl(link)) return json(res, 400, { error: 'الرابط ماشي مدعوم. كندعمو TikTok و Instagram و Facebook.' });
+    let target = link;
+    let isFilm = false;
+    if (link && isArchiveUrl(link)) {
+      try { const direct = await resolveArchiveFilm(link); if (!direct) return json(res, 400, { error: 'ما لقيناش فيلم نقدر نحملوه فهاد الرابط ديال archive.org.' }); target = direct; isFilm = true; }
+      catch (e) { return json(res, 400, { error: 'ما قدرناش نجيبو الفيلم من archive.org دابا. عاود جرب من بعد.' }); }
+    } else if (link && isDirectVideo(link)) {
+      isFilm = true;
+    } else if (!link || !isSupportedUrl(link)) {
+      return json(res, 400, { error: 'كنحمل غير الحوايج اللي مجانية قانونا: TikTok، Instagram، Facebook، أفلام من archive.org، وروابط مباشرة ديال mp4 ولا webm. مواقع الستريمنغ والقرصنة ما كنحملوش منها.' });
+    }
+    const capMB = isFilm ? FILM_MAX_MB : config.maxVideoMB;
     if (activeDownloads >= MAX_ACTIVE) return json(res, 503, { error: 'السيرفر مشغول، عاود جرب من بعد شوية.' });
     // التحميل كيدوز فالخلفية (الفيديوهات الكبار كياخدو دقايق) والواجهة كتسول على الحالة
-    if (budgetLeft() < config.maxVideoMB * 1048576) return json(res, 503, { error: 'سالات الحصة الشهرية ديال التحميل فالخدمة المجانية. عاود فالشهر الجاي.' });
+    if (budgetLeft() < capMB * 1048576) return json(res, 503, { error: 'سالات الحصة الشهرية ديال التحميل فالخدمة المجانية. عاود فالشهر الجاي.' });
     activeDownloads++;
     const jobId = crypto.randomBytes(12).toString('hex');
     const quality = QUALITIES.includes(body.quality) ? body.quality : 'best';
     const job = { status: 'running', started: Date.now(), progress: 0, quality };
     jobs.set(jobId, job);
     const jt = setTimeout(() => jobs.delete(jobId), TTL_MS + 3600000); jt.unref();
-    download(link, { quality, onChild: (c) => { job.child = c; }, onProgress: (p) => { job.progress = p; }, onTitle: (t) => { job.title = t; } }).then((r) => {
+    download(target, { quality, maxMB: capMB, onChild: (c) => { job.child = c; }, onProgress: (p) => { job.progress = p; }, onTitle: (t) => { job.title = t; } }).then((r) => {
       if (job.cancelled) { dropFile(jobId); return; }
       const timer = setTimeout(() => dropFile(jobId), TTL_MS); timer.unref();
       files.set(jobId, { file: r.file, dir: r.dir, size: r.size, ext: r.ext, timer });
@@ -284,7 +294,7 @@ async function handleApi(req, res, url) {
         : /private|login|sign in|confirm you|cookies|bot/i.test(em) ? 'الفيديو خاص، ولا الموقع طالب تسجيل الدخول وما قدرناش نوصلو ليه.'
         : /unavailable|not exist|removed|deleted|not found|404|unable to extract|unsupported url|no video/i.test(em) ? 'الرابط ما كيوري حتى فيديو (غالط ولا تمسح).'
         : /timed out|resolve|network|connection/i.test(em) ? 'السيرفر ما قدرش يوصل للموقع دابا. عاود من بعد.'
-        : e.code === 'TOO_BIG' ? `الفيديو كبير بزاف (الحد ${config.maxVideoMB} ميغا).`
+        : e.code === 'TOO_BIG' ? `الملف كبير بزاف (الحد ${capMB} ميغا).`
         : 'ما قدرتش نحمل هاد الفيديو. تأكد أن الرابط عام (ماشي خاص)، ولا عاود جرب من بعد.';
     }).finally(() => { activeDownloads--; });
     return json(res, 202, { job: jobId });
