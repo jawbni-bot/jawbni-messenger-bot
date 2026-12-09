@@ -343,28 +343,16 @@ async function getBotolaMatch(id) {
   const hf = formOf(botola.all, m.home, m.id);
   const af = formOf(botola.all, m.away, m.id);
   const h2h = botola.all.filter((x) => x.played && x.id !== m.id && ((normName(x.home) === normName(m.home) && normName(x.away) === normName(m.away)) || (normName(x.home) === normName(m.away) && normName(x.away) === normName(m.home))));
-  const key = m.id;
-  let read = botola.reads.get(key);
-  if (!read) {
-    read = { text: '', at: 0 };
-    botola.reads.set(key, read);
-  }
-  if (!read.text || Date.now() - read.at > 6 * 60 * 60 * 1000) {
-    try {
-      const out = await require('./groq').chatChain(MATCH_SYS, matchDigest(m, home, away, hf, af, h2h), { maxInput: 2500, maxTokens: 300, temperature: 0.35 });
-      let txt = String(out || '').replace(/\*\*/g, '').replace(/^[*\-•\s]+/gm, '').trim();
-      // حماية: إلا ذكر فريق ماشي فالمعطيات، كنرفضو القراية كاملة (باش ما نخترعوش)
-      const allowed = {};
-      allowed[m.homeAr] = 1; allowed[m.awayAr] = 1;
-      for (const x of hf) allowed[x.opp] = 1;
-      for (const x of af) allowed[x.opp] = 1;
-      for (const x of h2h) { allowed[x.homeAr] = 1; allowed[x.awayAr] = 1; }
-      let bad = false;
-      for (const k in AR_TEAMS) { const nm = AR_TEAMS[k]; if (txt.indexOf(nm) >= 0 && !allowed[nm]) { bad = true; break; } }
-      if (bad) { console.error('match read rejected: unknown team'); txt = ''; }
-      if (txt && !/ما قدرتش/.test(txt)) { read.text = txt; read.at = Date.now(); }
-    } catch (e) { console.error('match read:', e.message); }
-  }
+  // القراية كتتكتب من الأرقام بوحدها (بلا موديل) باش ما يكون حتى تخمين
+  const tally = (f) => { let w = 0, d = 0, l = 0; for (const x of f) { if (x.r === 'W') w++; else if (x.r === 'D') d++; else l++; } return 'فاز ' + w + '، تعادل ' + d + '، خسر ' + l; };
+  const parts = [];
+  if (home && away) parts.push(m.homeAr + ' (المركز ' + home.rank + '، ' + home.pts + ' نقطة) ضد ' + m.awayAr + ' (المركز ' + away.rank + '، ' + away.pts + ' نقطة).');
+  if (home) parts.push(m.homeAr + ': له ' + home.gf + ' هدف وعليه ' + home.ga + '، فآخر ' + hf.length + ' ماتشات ' + tally(hf) + '.');
+  if (away) parts.push(m.awayAr + ': له ' + away.gf + ' هدف وعليه ' + away.ga + '، فآخر ' + af.length + ' ماتشات ' + tally(af) + '.');
+  if (m.played) parts.push('النتيجة: ' + m.homeAr + ' ' + m.hs + ' - ' + m.as + ' ' + m.awayAr + '.');
+  if (h2h.length) { const x = h2h[h2h.length - 1]; parts.push('آخر مواجهة بيناتهم هاد الموسم: ' + x.homeAr + ' ' + x.hs + ' - ' + x.as + ' ' + x.awayAr + '.'); }
+  else if (!m.played) parts.push('أول مواجهة بيناتهم هاد الموسم.');
+  const read = { text: parts.join(' ') };
   return {
     match: m,
     home, away,
