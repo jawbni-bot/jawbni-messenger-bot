@@ -145,7 +145,8 @@ async function handleApi(req, res, url) {
     try {
       const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
       const free = url.searchParams.get('free') === '1';
-      const movies = await require('./movies').getMovies(free ? 'free' : (q ? 'search' : 'top'), q);
+      const cat = String(url.searchParams.get('cat') || '');
+      const movies = await require('./movies').getMovies(free ? 'free' : (q ? 'search' : 'top'), q, cat);
       res.setHeader('cache-control', 'public, max-age=300');
       return json(res, 200, { movies });
     } catch (e) {

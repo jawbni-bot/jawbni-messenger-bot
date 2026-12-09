@@ -55,12 +55,12 @@ async function fetchSearch(q) {
   return ((j.results || []).filter((r) => r.kind === 'feature-movie').map(norm)).filter((m) => m.title);
 }
 
-async function getMovies(kind, q) {
-  const key = kind === 'search' ? 's:' + q.toLowerCase() : kind === 'free' ? 'f:' + (q || '').toLowerCase() : 'top';
+async function getMovies(kind, q, cat) {
+  const key = kind === 'search' ? 's:' + q.toLowerCase() : kind === 'free' ? 'f:' + (q || '').toLowerCase() + ':' + (cat || '') : 'top';
   const hit = cache.get(key);
   if (hit && hit.exp > Date.now()) return hit.data;
   if (inflight.has(key)) return inflight.get(key);
-  const p = (kind === 'search' ? fetchSearch(q) : kind === 'free' ? fetchFree(q) : fetchTop())
+  const p = (kind === 'search' ? fetchSearch(q) : kind === 'free' ? fetchFree(q, cat) : fetchTop())
     .then((data) => { if (cache.size > 100) cache.delete(cache.keys().next().value); cache.set(key, { data, exp: Date.now() + TTL }); return data; })
     .finally(() => inflight.delete(key));
   inflight.set(key, p);
@@ -69,10 +69,12 @@ async function getMovies(kind, q) {
 
 // أفلام كاملة مجانية وقانونية: أرشيف الإنترنت (أفلام الملكية العامة).
 // المشاهدة داخل جاوبني بمشغّل archive.org الرسمي، بلا ستريم غير رسمي.
-async function fetchFree(q) {
+const FREE_CATS = { animation: 'animation', scifi: '"science fiction"', horror: 'horror', comedy: 'comedy', drama: 'drama', western: 'western' };
+async function fetchFree(q, cat) {
+  const catQ = cat && FREE_CATS[cat] ? ' AND subject:' + FREE_CATS[cat] : '';
   const query = q
-    ? 'collection:feature_films AND mediatype:movies AND title:(' + q.replace(/[^a-zA-Z0-9 ]/g, ' ') + ')'
-    : 'collection:feature_films AND mediatype:movies';
+    ? 'collection:feature_films AND mediatype:movies AND title:(' + q.replace(/[^a-zA-Z0-9 ]/g, ' ') + ')' + catQ
+    : 'collection:feature_films AND mediatype:movies' + catQ;
   const sort = q ? '' : '&sort[]=downloads+desc';
   const j = await getJson('https://archive.org/advancedsearch.php?q=' + encodeURIComponent(query) + '&fl[]=identifier&fl[]=title&fl[]=description&fl[]=year&rows=20&output=json' + sort);
   return ((j.response && j.response.docs) || []).map((d) => ({
