@@ -243,7 +243,12 @@ header{background:none;border:0;box-shadow:none;padding:0 0 4px;margin:0;justify
 .brand>div{display:none}
 .brand .logo{width:34px;height:34px}
 header{min-height:44px}
-.app{height:100dvh}
+/* الطول: 100% للسفاري القديم، وdvh للجديد، و--vvh (من JS) ملي كيكون متوفر */
+.app{height:100%}
+@supports (height:100dvh){.app{height:100dvh}.app{height:var(--vvh,100dvh)}}
+/* صندوق الرسائل ما كيتقلصش أبدا، والرسائل هي اللي كتاخد الباقي */
+#chat-form{flex:0 0 auto}
+#msgs{min-height:0}
 #chat-view:not(.empty) #msgs{padding-bottom:84px;scroll-padding-bottom:84px}
 #msgs::after{content:"";flex:none;height:1px}
 
