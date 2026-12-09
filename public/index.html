@@ -21,6 +21,8 @@
 <script>(function(){try{var m=/iP(?:hone|od|ad).*? OS (\d+)_/.exec(navigator.userAgent),l=(m&&+m[1]<=12)||/[?&]legacy/.test(location.search);if(!l)return;document.documentElement.className+=' legacy-ios nofgap';window.addEventListener('error',function(e){try{var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b91c1c;color:#fff;font:11px/1.3 sans-serif;padding:4px 8px;direction:ltr';d.textContent='JS: '+(e.message||'')+' @'+(e.lineno||'')+':'+(e.colno||'');(document.body||document.documentElement).appendChild(d)}catch(x){}})}catch(e){}})();</script>
 <link rel="stylesheet" href="/style.css?v=73">
 <link rel="stylesheet" href="/weather.css?v=67">
+<link rel="stylesheet" href="/movies.css?v=1">
+<link rel="stylesheet" href="/manga.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="jg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b9c8c"/><stop offset=".5" stop-color="#2f6fd6"/><stop offset="1" stop-color="#6a22d0"/></linearGradient><linearGradient id="jgd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ec7b2"/><stop offset=".5" stop-color="#4a7fcb"/><stop offset="1" stop-color="#7b2fef"/></linearGradient></defs></svg>
@@ -84,6 +86,25 @@
     <div id="wx-body"></div>
   </section>
 
+  <section id="mv-view" class="view" hidden>
+    <div class="mv-fab"><button type="button" id="mv-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="mv-search"><form id="mv-form" class="glass" autocomplete="off"><input id="mv-q" type="search" placeholder="قلب على فيلم..." aria-label="قلب على فيلم" enterkeyhint="search"></form></div>
+    <div id="mv-chips"></div>
+    <div id="mv-detail" hidden></div>
+    <div id="mv-body"></div>
+    <p class="small" style="text-align:center">الأفلام الرائجة والبحث من iTunes · زر «شاهد مجانا» فيه أفلام كاملة مجانية من أرشيف الإنترنت، تتفرج عليها هنا.</p>
+  </section>
+
+  <section id="mg-view" class="view" hidden>
+    <div class="mv-fab"><button type="button" id="mg-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="mv-search"><form id="mg-form" class="glass" autocomplete="off"><input id="mg-q" type="search" placeholder="قلب على مانغا ولا مانهوا..." aria-label="قلب على مانغا" enterkeyhint="search"></form></div>
+    <div id="mg-chips"></div>
+    <div id="mg-detail" hidden></div>
+    <div id="mg-reader" hidden></div>
+    <div id="mg-body"></div>
+    <p class="small" style="text-align:center">المانغا والمانهوا من MangaDex · القراءة من الفصول المترجمة المتوفرة.</p>
+  </section>
+
 </div>
 
 <div id="drawer" hidden><div class="dbg" id="dbg"></div><aside class="glass dpanel" role="dialog" aria-label="المحادثات والذاكرة">
@@ -93,6 +114,8 @@
     <button id="tab-dl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>تحميل</button>
     <button id="tab-sum"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>لخص</button>
     <button id="tab-wx" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/></svg>الطقس</button>
+    <button id="tab-mv" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>أفلام</button>
+    <button id="tab-mg" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>مانغا</button>
     <button id="tab-pdf" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6M4 14h6v6"/></svg>PDF</button>
   </nav>
 
@@ -112,6 +135,8 @@
 
 <div id="install" class="glass" hidden><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg> زيد جاوبني للشاشة الرئيسية</span><button id="install-btn" class="primary">تثبيت</button><button id="install-x" class="icon-btn" aria-label="إغلاق"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <script src="/weather.js?v=71"></script>
+<script src="/movies.js?v=1"></script>
+<script src="/manga.js?v=1"></script>
 <script src="/app.js?v=73"></script>
 </body>
 </html>
