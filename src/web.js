@@ -209,6 +209,18 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
+  if (req.method === 'GET' && url.pathname === '/api/news') {
+    if (limited(ip, 'news', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const news = require('./news');
+      await news.refresh(false);
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, { updated: new Date().toISOString(), source: 'هسبريس', items: news.publicItems(12) });
+    } catch (e) {
+      console.error('news error:', e.message);
+      return json(res, 502, { error: 'الأخبار ما جاوش دابا، عاود جرب من بعد.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/movies') {
     if (limited(ip, 'mv', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
@@ -319,6 +331,16 @@ async function handleApi(req, res, url) {
       const admin = body.mode === 'admin';
       const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 2200000).slice(0, 3);
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
+      if (!admin && !images.length) {
+        const lastUser = Array.isArray(body.messages) ? [...body.messages].reverse().find((m) => m && m.role === 'user' && typeof m.content === 'string') : null;
+        if (lastUser && require('./news').isNewsRequest(lastUser.content)) {
+          try {
+            const nr = await require('./news').newsAnswer(lastUser.content);
+            if (!isBot(req)) countMsg();
+            return json(res, 200, { reply: nr, memory_add: [] });
+          } catch (e) { console.error('news chat:', e.message); }
+        }
+      }
       let wxExtra = '';
       if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
       const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
