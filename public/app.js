@@ -594,6 +594,10 @@
       const h = Math.round((vv && vv.height) || window.innerHeight || 0);
       if (!h || h < 120) return;
       if (h !== lastH) { lastH = h; document.documentElement.style.setProperty('--vvh', h + 'px'); }
+      // إلا بقا الصفحة مسكرولة (سفاري كيديرها ملي كترجع من صفحة أخرى) كنرجعوها لفوق
+      if ((window.pageYOffset || document.documentElement.scrollTop || (vv && vv.offsetTop) || 0) > 0) {
+        try { window.scrollTo(0, 0); } catch (e) {}
+      }
       if (!app || !form) return;
       // شبكة أمان: إلا خرج صندوق الرسائل على الشاشة نرجعه بالقوة
       const r = form.getBoundingClientRect();
