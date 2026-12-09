@@ -452,6 +452,7 @@
   }
   $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum'); $('tab-wx').onclick = () => tab('wx'); $('tab-mv').onclick = () => tab('mv'); $('tab-mg').onclick = () => tab('mg'); $('tab-an').onclick = () => tab('an');
   if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx' || restoreTab === 'mv' || restoreTab === 'mg' || restoreTab === 'an') tab(restoreTab);
+  if ($('tab-news')) $('tab-news').onclick = () => { location.href = '/news.html'; };
   $('tab-pdf').onclick = () => {
     try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
     location.href = '/pdf.html';
