@@ -304,6 +304,18 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'البطولة المغربية ما جاتش دابا، عاود جرب من بعد.' });
     }
   }
+  if (req.method === 'GET' && url.pathname === '/api/football/botola/match') {
+    if (limited(ip, 'fbm', 60)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const d = await require('./football').getBotolaMatch(String(url.searchParams.get('id') || ''));
+      if (d && d.error === 'notfound') return json(res, 404, { error: 'ما لقيتش هاد الماتش.' });
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, d);
+    } catch (e) {
+      console.error('botola match error:', e.message);
+      return json(res, 502, { error: 'تفاصيل الماتش ما جاوش دابا.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/football/botola/summary') {
     if (limited(ip, 'fbs', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
