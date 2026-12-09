@@ -10,6 +10,28 @@ const { extractUrl, isSupportedUrl, isDirectVideo, isArchiveUrl } = require('./l
 const ICONS = require('./icons');
 const { getWeather } = require('./weather');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+// تنضيف الجواب: كانحيّدو نجوم الماركداون باش المستعمل ما يشوفش ** فالجواب
+function cleanOut(s) {
+  return String(s || '')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/^#{1,6}\s*/gm, '')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .replace(/\*/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+// كانحيّدو من الجواب أي تأكيد كيقول للمستعمل أننا حفظنا شي حاجة.
+// التأكيد الحقيقي كيجي من التطبيق بوحدو ملي كتتزاد معلومة فالذاكرة.
+function dropSaveClaims(s) {
+  const out = String(s || '')
+    .replace(/(تم حفظ المعلومة|تم الحفظ|حفظت ليك الملاحظة|حفظت الملاحظة|حفظت ليك|حفظتها ليك|حفظتها|سجلتها ليك|سجلتها|تم تسجيلها)\s*[:،,.\-–]*\s*/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return out || 'واخا.';
+}
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
@@ -199,7 +221,7 @@ async function handleApi(req, res, url) {
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
       let wxExtra = '';
       if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
-      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
+      const reply = dropSaveClaims(cleanOut(await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra)));
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
       const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       if (!isBot(req) && Array.isArray(body.messages) && body.messages.length && body.messages[body.messages.length - 1].role === 'user') countMsg();
