@@ -140,6 +140,48 @@ async function handleApi(req, res, url) {
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
   }
+  if (req.method === 'GET' && url.pathname === '/api/movies') {
+    if (limited(ip, 'mv', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      const free = url.searchParams.get('free') === '1';
+      const movies = await require('./movies').getMovies(free ? 'free' : (q ? 'search' : 'top'), q);
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, { movies });
+    } catch (e) {
+      console.error('movies error:', e.message);
+      return json(res, 502, { error: 'الأفلام ما جاوش دابا، عاود جرب من بعد.' });
+    }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/manga') {
+    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      const type = ['top', 'search', 'manga', 'manhwa', 'manhua'].includes(url.searchParams.get('type')) ? url.searchParams.get('type') : 'top';
+      const manga = await require('./manga').getManga(q ? 'search' : type, q);
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, { manga });
+    } catch (e) {
+      console.error('manga error:', e.message);
+      return json(res, 502, { error: 'المانغا ما جاتش دابا، عاود جرب من بعد.' });
+    }
+  }
+  const mgCh = url.pathname.match(/^\/api\/manga\/([0-9a-f-]{36})\/chapters$/);
+  if (req.method === 'GET' && mgCh) {
+    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const chapters = await require('./manga').getChapters(mgCh[1]);
+      return json(res, 200, { chapters });
+    } catch (e) { return json(res, 502, { error: 'الفصول ما جاوش دابا.' }); }
+  }
+  const mgPg = url.pathname.match(/^\/api\/manga\/chapter\/([0-9a-f-]{36})\/pages$/);
+  if (req.method === 'GET' && mgPg) {
+    if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const pages = await require('./manga').getPages(mgPg[1]);
+      return json(res, 200, { pages });
+    } catch (e) { return json(res, 502, { error: 'الصفحات ما جاوش دابا.' }); }
+  }
   if (req.method === 'GET' && url.pathname === '/api/weather') {
     if (limited(ip, 'wx', 40)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
