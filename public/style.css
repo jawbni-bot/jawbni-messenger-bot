@@ -365,3 +365,12 @@ html,body{overflow-x:hidden;max-width:100%}
   #chat-view #modebar,#chat-view:not(.empty) #modebar{left:max(14px,calc((100vw - 340px) / 2 - 450px))}
   #install{inset-inline:auto 360px;margin:0}
 }
+
+/* v67: حالة التلخيص: تحميل وخطأ واضحين */
+@keyframes sumspin{to{transform:rotate(360deg)}}
+#sum-status.busy{display:flex;align-items:center;gap:10px;color:var(--txt);background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:10px 14px;line-height:1.6}
+#sum-status .sp{flex:none;display:inline-block;width:16px;height:16px;border:2px solid #6366f1;border-top-color:transparent;border-radius:50%;animation:sumspin .8s linear infinite}
+#sum-status.err{color:#b4232c;background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.45);border-radius:14px;padding:10px 14px;line-height:1.7;font-size:14.5px}
+:root[data-theme=dark] #sum-status.err{color:#ffb4b8}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #sum-status.err{color:#ffb4b8}}
+.legacy-ios #sum-status.busy>*+*{margin-right:10px}
