@@ -117,7 +117,7 @@
     adminMode = !!(cur && cur.mode === 'admin'); adminUi();
     $('chat-view').classList.toggle('empty', !hist().length);
     msgsEl.innerHTML = '';
-    hist().forEach((m) => add(m.role === 'user' ? 'user' : 'bot', m.content));
+    hist().forEach((m) => { add(m.role === 'user' ? 'user' : 'bot', m.content); if (m.failed) addFail(m); });
     const chips = $('chips'); chips.innerHTML = '';
     if (showChips && !hist().length) suggestions().forEach((t) => {
       const b = document.createElement('button'); b.textContent = t;
@@ -162,32 +162,53 @@
     return added;
   }
 
-  async function send(text, images) {
+  const pendImgs = new Map();
+  function addFail(m) {
+    const row = add('bot', m.err || 'وقع مشكل.', 'err'); const bub = row.querySelector('.m');
+    if (m.img && !pendImgs.has(m)) { bub.textContent = 'هاد الرسالة فيها تصويرة وما بقاتش عندي بعد إعادة التحميل. عاود صيفط التصويرة.'; return; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'retry'; b.textContent = 'إعادة المحاولة';
+    b.onclick = () => { if (sendBtn.disabled) return; b.disabled = true; b.textContent = 'كنعاود...'; send(m.content, undefined, m); };
+    bub.appendChild(document.createElement('br')); bub.appendChild(b);
+  }
+  async function send(text, images, re) {
     showChips = false; $('chips').innerHTML = '';
     if (!cur) { convs = convs.filter((c) => !(c.msgs.length <= 2 && c.msgs[0] && c.msgs[0].role === 'user' && c.msgs[0].content.trim() === text.trim() && (c.mode || '') === (adminMode ? 'admin' : ''))); cur = { id: uid(), title: text.slice(0, 32), t: Date.now(), msgs: [], mode: adminMode ? 'admin' : '' }; convs.unshift(cur); saveLast(); }
     const first = !cur.msgs.length;
-    bump(cur, 1); cur.msgs.push({ role: 'user', content: text });
-    $('chat-view').classList.remove('empty');
-    add('user', text);
-    const tp = topicOf(text); if (tp) usage[tp] = (usage[tp] || 0) + 1;
-    usage._asked = [text, ...(usage._asked || [])].slice(0, 30);
+    let ent;
+    if (re) { ent = re; delete ent.failed; delete ent.err; }
+    else {
+      bump(cur, 1); ent = { role: 'user', content: text }; if (images && images.length) { ent.img = true; pendImgs.set(ent, images); }
+      cur.msgs.push(ent);
+      $('chat-view').classList.remove('empty');
+      add('user', text);
+      const tp = topicOf(text); if (tp) usage[tp] = (usage[tp] || 0) + 1;
+      usage._asked = [text, ...(usage._asked || [])].slice(0, 30);
+    }
+    const mine = cur;
+    if (re) render();
     const typing = add('bot', 'كنكتب...', 'typing');
     sendBtn.disabled = true;
-    const mine = cur;
+    const idx = mine.msgs.indexOf(ent);
+    const sendMsgs = mine.msgs.slice(0, idx + 1).filter((m) => m === ent || !m.failed).slice(-12).map((m) => ({ role: m.role, content: m.content }));
+    const imgs = pendImgs.get(ent) || (images && images.length ? images : undefined);
+    const fail = (msg) => { typing.remove(); ent.failed = true; ent.err = msg; addFail(ent); };
     try {
-      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: mine.msgs.slice(-12), memory: memOn ? memory : [], nomem: !memOn, wx: (function () { try { return localStorage.getItem('jawbni-wx-city'); } catch (e) { return null; } })(), mode: adminMode ? 'admin' : '', images: images && images.length ? images : undefined }) });
-      const j = await r.json();
-      typing.remove();
-      if (!r.ok) { add('bot', j.error || 'وقع مشكل', 'err'); bump(mine, -1); mine.msgs.pop(); }
-      else {
-        bump(mine, 1); mine.msgs.push({ role: 'assistant', content: j.reply }); mine.t = Date.now(); add('bot', j.reply); speak(j.reply);
+      const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: sendMsgs, memory: memOn ? memory : [], nomem: !memOn, wx: (function () { try { return localStorage.getItem('jawbni-wx-city'); } catch (e) { return null; } })(), mode: adminMode ? 'admin' : '', images: imgs }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.reply) {
+        fail(r.status === 429 ? 'الذكاء الاصطناعي مشغول دابا (الحصة المجانية). رسالتك محفوظة، ضغط "إعادة المحاولة" من بعد شوية.' : ((j && j.error) || 'وقع مشكل.') + ' رسالتك محفوظة، ضغط "إعادة المحاولة".');
+      } else {
+        typing.remove(); pendImgs.delete(ent);
+        const rep = { role: 'assistant', content: j.reply };
+        bump(mine, 1); mine.t = Date.now();
+        if (re) { mine.msgs.splice(mine.msgs.indexOf(ent) + 1, 0, rep); render(); } else { mine.msgs.push(rep); add('bot', j.reply); }
+        speak(j.reply);
         const got = remember(j.memory_add);
         if (got.length) { const n = document.createElement('div'); n.className = 'memnote'; n.textContent = 'حفظت فالذاكرة: ' + got.join(' · '); msgsEl.appendChild(n); msgsEl.scrollTop = msgsEl.scrollHeight; }
         convs = [mine, ...convs.filter((c) => c !== mine)];
       }
     } catch (e) {
-      typing.remove(); bump(mine, -1); mine.msgs.pop();
-      add('bot', 'ما قدرتش نتصل. تأكد من الأنترنت وعاود. (إلا كان السيرفر نعس، كيحتاج شي 50 ثانية يفيق)', 'err');
+      fail('ما قدرتش نتصل. تأكد من الأنترنت (إلا كان السيرفر نعس، كيحتاج شي 50 ثانية يفيق). رسالتك محفوظة، ضغط "إعادة المحاولة".');
     }
     if (!mine.msgs.length) { convs = convs.filter((c) => c !== mine); if (cur === mine) cur = null; }
     save(); try { renderDrawer(); } catch (e) {} sendBtn.disabled = false; input.focus();
