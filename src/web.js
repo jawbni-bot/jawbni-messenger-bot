@@ -87,25 +87,32 @@ function pruneVisits() {
   while (visits.length && visits[0].t < cut) visits.shift();
   if (visits.length > VISIT_MAX) visits.splice(0, visits.length - VISIT_MAX);
 }
+const regionNames = (() => { try { return new Intl.DisplayNames(['ar'], { type: 'region' }); } catch { return null; } })();
+function countryName(code) { try { return (regionNames && code && regionNames.of(code)) || code || ''; } catch { return code || ''; } }
 async function geoOf(ip) {
   if (!ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1|fc|fd)/i.test(ip)) return null;
   const c = geoCache.get(ip);
   if (c && Date.now() - c.t < (c.v ? 86400000 : 600000)) return c.v;
   let v = null;
+  // 1) كود البلد من api.country.is (خفيف وسريع)
   try {
-    const r = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(6000) });
+    const r = await fetch('https://api.country.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(5000) });
     if (r.ok) {
       const j = await r.json();
-      if (j && j.success !== false && j.country) v = { country: j.country || '', city: j.city || '' };
+      if (j && j.country) v = { country: countryName(j.country), cc: j.country, city: '' };
     }
   } catch {}
-  if (!v) {
+  // 2) المدينة (اختياري) من ipwho.is
+  if (v) {
     try {
-      const r2 = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,country,city', { signal: AbortSignal.timeout(6000) });
-      if (r2.ok) {
-        const j2 = await r2.json();
-        if (j2 && j2.status === 'success' && j2.country) v = { country: j2.country, city: j2.city || '' };
-      }
+      const r2 = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(4000) });
+      if (r2.ok) { const j2 = await r2.json(); if (j2 && j2.success !== false && j2.city) v.city = j2.city; }
+    } catch {}
+  } else {
+    // 3) بديل
+    try {
+      const r3 = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,country,city', { signal: AbortSignal.timeout(5000) });
+      if (r3.ok) { const j3 = await r3.json(); if (j3 && j3.status === 'success' && j3.country) v = { country: j3.country, cc: '', city: j3.city || '' }; }
     } catch {}
   }
   geoCache.set(ip, { t: Date.now(), v });
