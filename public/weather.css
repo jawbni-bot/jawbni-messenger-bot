@@ -83,3 +83,7 @@
 .wx-fab .wx-back svg{stroke:currentColor;margin:0;width:22px;height:22px}
 .legacy-ios .wx-fab .wx-back{background:var(--bg2)}
 #wx-view{padding-bottom:12px}
+
+.wx-sug{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-justify-content:center;justify-content:center;margin-top:12px}
+.wx-sug button{margin:4px;padding:8px 14px;border-radius:16px;border:1px solid var(--line);background:var(--glass2);color:var(--txt);font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+#wx-msg b{color:var(--txt);font-weight:700}
