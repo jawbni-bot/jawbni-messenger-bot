@@ -21,7 +21,8 @@ function download(url, opts = {}) {
   const quality = QUALITIES.includes(opts.quality) ? opts.quality : 'best';
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jawbni-'));
   const out = path.join(dir, 'video.%(ext)s');
-  const max = `${config.maxVideoMB}M`;
+  const capMB = Number(opts.maxMB) > 0 ? Number(opts.maxMB) : config.maxVideoMB;
+  const max = `${capMB}M`;
   const args = [
     '--ignore-config', '--no-playlist', '--no-warnings', '--restrict-filenames',
     '--max-filesize', max, '--socket-timeout', '10', '--retries', '1', '--extractor-retries', '0',
@@ -64,7 +65,7 @@ function download(url, opts = {}) {
       }
       const file = path.join(dir, files[0]);
       const size = fs.statSync(file).size;
-      if (size > config.maxVideoMB * 1024 * 1024) {
+      if (size > capMB * 1024 * 1024) {
         cleanup(dir);
         const e = new Error('الفيديو كبير بزاف'); e.code = 'TOO_BIG'; return reject(e);
       }
