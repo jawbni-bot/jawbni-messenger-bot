@@ -2,6 +2,17 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var GENRES = [['أكشن', 'action'], ['كوميديا', 'comedy'], ['دراما', 'drama'], ['رعب', 'horror'], ['خيال علمي', 'sci-fi'], ['أنيميشن', 'animation'], ['مغامرة', 'adventure'], ['رومانسي', 'romance']];
+  // منصات مشاهدة قانونية — روابط فقط، بلا ستريم غير رسمي
+  var STREAMING = [
+    ['Netflix', 'https://www.netflix.com/ma/', 'اشتراك'],
+    ['Shahid', 'https://shahid.mbc.net/', 'اشتراك'],
+    ['Disney+', 'https://www.disneyplus.com/', 'اشتراك'],
+    ['Prime Video', 'https://www.primevideo.com/', 'اشتراك'],
+    ['Apple TV+', 'https://tv.apple.com/', 'اشتراك'],
+    ['YouTube Movies', 'https://www.youtube.com/movies', 'كراء / شراء'],
+    ['Tubi', 'https://tubitv.com/', 'مجاني بإعلانات'],
+    ['أرشيف الإنترنت', 'https://archive.org/details/feature_films', 'مجاني']
+  ];
   var FREE_CATS = [['الكل', ''], ['رسوم متحركة', 'animation'], ['خيال علمي', 'scifi'], ['رعب', 'horror'], ['كوميديا', 'comedy'], ['دراما', 'drama'], ['ويسترن', 'western']];
   var loaded = 0, seq = 0, inited = false, curList = [], freeMode = false;
 
@@ -64,6 +75,7 @@
     $('mv-back').onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
     $('mv-form').onsubmit = function (e) { e.preventDefault(); closeDetail(); load($('mv-q').value.trim()); };
     $('mv-chips').innerHTML = '<button type="button" data-free="1">🎬 شاهد مجانا</button>' + GENRES.map(function (g) { return '<button type="button" data-q="' + g[1] + '">' + g[0] + '</button>'; }).join('');
+    $('mv-stream').innerHTML = '<h4>📺 منصات المشاهدة</h4><div class="mv-stream">' + STREAMING.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener">' + s[0] + ' <small>(' + s[2] + ')</small></a>'; }).join('') + '</div><p class="small">الأفلام الجداد كاينين فهاد المنصات — بعضها باشتراك، وبعضها مجاني.</p>';
     $('mv-chips').onclick = function (e) {
       var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
       if (b.getAttribute('data-top')) { closeDetail(); $('mv-chips').innerHTML = '<button type="button" data-free="1">🎬 شاهد مجانا</button>' + GENRES.map(function (g) { return '<button type="button" data-q="' + g[1] + '">' + g[0] + '</button>'; }).join(''); load(''); return; }
