@@ -280,6 +280,19 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'الأنمي ما جاش دابا، عاود جرب من بعد.' });
     }
   }
+    if (req.method === 'GET' && url.pathname === '/api/football') {
+    if (limited(ip, 'fb', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const league = String(url.searchParams.get('league') || 'eng.1').slice(0, 30);
+      const dates = String(url.searchParams.get('dates') || '').slice(0, 8);
+      const fb = await require('./football').getFootball(league, dates);
+      res.setHeader('cache-control', 'public, max-age=60');
+      return json(res, 200, fb);
+    } catch (e) {
+      console.error('football error:', e.message);
+      return json(res, 502, { error: 'المباريات ما جاوش دابا، عاود جرب من بعد.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/manga') {
     if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
