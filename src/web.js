@@ -293,6 +293,28 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'المباريات ما جاوش دابا، عاود جرب من بعد.' });
     }
   }
+  if (req.method === 'GET' && url.pathname === '/api/football/botola') {
+    if (limited(ip, 'fb', 60)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const d = await require('./football').getBotola();
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, d);
+    } catch (e) {
+      console.error('botola error:', e.message);
+      return json(res, 502, { error: 'البطولة المغربية ما جاتش دابا، عاود جرب من بعد.' });
+    }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/football/botola/summary') {
+    if (limited(ip, 'fbs', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const s = await require('./football').getBotolaSummary();
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, s);
+    } catch (e) {
+      console.error('botola summary error:', e.message);
+      return json(res, 502, { error: 'الملخص ما جاش دابا.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/manga') {
     if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
