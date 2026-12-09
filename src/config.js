@@ -7,7 +7,10 @@ module.exports = {
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   groqFallbackModel: process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b',
   // لائحة الموديلات بالترتيب (كل موديل عندو حصتو). "google:model" كتعني Gemini.
-  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b,google:gemini-3.5-flash,google:gemini-3.5-flash-lite,openrouter:google/gemma-4-31b-it:free,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b,google:gemini-3.5-flash,google:gemini-3.5-flash-lite,openrouter:google/gemma-4-31b-it:free,openrouter:nvidia/nemotron-3-ultra-550b-a55b:free,cloudflare:@cf/meta/llama-3.3-70b-instruct-fp8-fast,cohere:command-a-03-2025',
+  cohereKey: process.env.COHERE_API_KEY || '',
+  cohereUrl: 'https://api.cohere.com/v2/chat',
+  cohereModel: process.env.COHERE_MODEL || 'command-a-03-2025',
   cloudflareToken: process.env.CLOUDFLARE_API_TOKEN || '',
   cloudflareAccount: process.env.CLOUDFLARE_ACCOUNT_ID || '',
   cloudflareUrl: 'https://api.cloudflare.com/client/v4/accounts/',
