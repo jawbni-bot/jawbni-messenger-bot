@@ -77,6 +77,7 @@ let visionModelCache = '';
 const PROVIDERS = {
   groq: () => ({ url: config.groqUrl, key: config.groqKey }),
   google: () => ({ url: config.geminiUrl, key: config.geminiKey }),
+  openrouter: () => ({ url: config.openrouterUrl, key: config.openrouterKey }),
 };
 
 // اللائحة كتجي من GROQ_MODELS: "openai/gpt-oss-120b,openai/gpt-oss-20b,google:gemini-2.5-flash"
