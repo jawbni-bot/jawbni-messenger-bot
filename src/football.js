@@ -331,7 +331,12 @@ function matchDigest(m, home, away, hf, af, h2h) {
 
 async function getBotolaMatch(id) {
   if (!botola.data) { await getBotola(); return { loading: true }; }
-  const m = botola.all.find((x) => x.id === String(id));
+  const want = String(id);
+  let m = botola.all.find((x) => x.id === want);
+  if (!m && botola.data) {
+    m = (botola.data.current || []).find((x) => x.id === want) || null;
+    if (!m) for (const rd of (botola.data.results || [])) { m = (rd.matches || []).find((x) => x.id === want); if (m) break; }
+  }
   if (!m) return { error: 'notfound' };
   const home = botola.data.standings.find((r) => normName(r.team) === normName(m.home)) || null;
   const away = botola.data.standings.find((r) => normName(r.team) === normName(m.away)) || null;
