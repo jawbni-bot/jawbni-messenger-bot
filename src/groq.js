@@ -48,7 +48,13 @@ function memSystem(prompt, mem) {
   return prompt + '\n\nمعلومات كتعرفها على المستعمل (من محادثات قبل، استعملها غير إلا كانت مفيدة وما تقولهاش كل مرة):\n' + mem.map((m) => '- ' + m).join('\n');
 }
 
-const WEB_PROMPT = SYSTEM_PROMPT.replace('(الرسالة فماسنجر محدودة)', '(تطبيق شات)');
+const { featuresPrompt } = require('./features');
+const STYLE_WEB =
+  '\n\nستايل الجواب (مهم): جاوب بتفصيل وذكاء: شرح واضح، بخطوات وأمثلة إلا لزم، وماشي جواب ناشف ولا قصير بزاف. ' +
+  'هضر بدارجة مغربية حقيقية بحال ما كيهضرو المغاربة فالزنقة، ماشي عربية فصحى ثقيلة. استعمل: دابا، بزاف، شوية، فين، كيفاش، علاش، واش، ماشي، خاصك، بغيت، غادي، ديال، حيت، مزيان، هاد، داكشي. ' +
+  'تجنب: الآن، جدا، يجب، لماذا، كيف، هذا، سوف، ماذا، لكن (قول ولكن/بصح). ' +
+  'نظم الجواب بنقاط ولا فقرات قصار ملي كيكون طويل. إلا كان السؤال صعيب فكر فيه مزيان قبل ما تجاوب، ولا تحل ليه بالخطوات.';
+const WEB_PROMPT = SYSTEM_PROMPT.replace(/خلي الجواب واضح ومختصر[^.]*\. /, 'خلي الجواب واضح وفيه الفايدة. ').replace('(الرسالة فماسنجر محدودة)', '') + STYLE_WEB + '\n\n' + featuresPrompt();
 
 // نسخة للتطبيق: كتاخد تاريخ المحادثة [{role:'user'|'assistant', content}]
 function cleanMemory(memory) {
@@ -77,7 +83,7 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
       model,
       messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) }, ...msgs],
       temperature: admin ? 0.4 : 0.7,
-      max_tokens: imgs.length ? 1000 : admin ? 1600 : 1200,
+      max_tokens: imgs.length ? 1200 : admin ? 1600 : 1600,
     }),
   });
   let res = await call(imgs.length ? (visionModelCache || config.groqVisionModel) : config.groqModel);
