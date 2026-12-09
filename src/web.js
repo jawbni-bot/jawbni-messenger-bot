@@ -175,7 +175,9 @@ async function handleApi(req, res, url) {
       const admin = body.mode === 'admin';
       const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 2200000).slice(0, 3);
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
-      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images);
+      let wxExtra = '';
+      if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
+      const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
       const last = Array.isArray(body.messages) && body.messages.length ? body.messages[body.messages.length - 1] : null;
       const facts = !admin && !body.nomem && !images.length && last && last.role === 'user' && typeof last.content === 'string' ? await extractFacts(last.content, memory) : [];
       if (!isBot(req) && Array.isArray(body.messages) && body.messages.length && body.messages[body.messages.length - 1].role === 'user') countMsg();
