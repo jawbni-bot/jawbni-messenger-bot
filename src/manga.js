@@ -24,7 +24,7 @@ function norm(m) {
     title: titleOf(a.title),
     year: String(a.year || '').slice(0, 4),
     genre: tags.slice(0, 3).join(' · '),
-    poster: file ? 'https://uploads.mangadex.org/covers/' + m.id + '/' + file + '.256.jpg' : '',
+    poster: file ? '/api/manga/cover/' + m.id + '/' + file : '',
     desc: descOf(a.description),
     status: a.status || '',
     type: (a.originalLanguage === 'ko' ? 'مانهوا' : a.originalLanguage === 'zh' ? 'مانهوا صينية' : 'مانغا'),
@@ -62,15 +62,30 @@ async function getManga(kind, q) {
 }
 async function getChapters(id) {
   const j = await getJson(BASE + '/manga/' + id + '/feed?translatedLanguage[]=en&translatedLanguage[]=ar&order[chapter]=asc&limit=100&includes[]=scanlation_group');
-  return ((j.data || []).map((c) => {
+  // نستبعد الفصول الخارجية (بلا صفحات فـ MangaDex، كتفتح فموقع آخر) والفصول بلا صفحات
+  const chs = ((j.data || []).map((c) => {
     const a = c.attributes || {};
-    return { id: c.id, ch: a.chapter || '?', title: a.title || '', lang: a.translatedLanguage || '', pages: a.pages || 0 };
-  }));
+    return { id: c.id, ch: a.chapter || '?', title: a.title || '', lang: a.translatedLanguage || '', pages: a.pages || 0, ext: !!a.externalUrl };
+  })).filter((c) => !c.ext && c.pages > 0);
+  // ترتيب عددي صحيح (1، 2، 10...) بدل الترتيب النصي
+  chs.sort((a, b) => (parseFloat(a.ch) || 0) - (parseFloat(b.ch) || 0));
+  return chs;
 }
 async function getPages(chapterId) {
-  const j = await getJson(BASE + '/at-home/server/' + chapterId);
-  const base = j.baseUrl, hash = j.chapter && j.chapter.hash, data = (j.chapter && j.chapter.data) || [];
-  if (!base || !hash || !data.length) throw new Error('no pages');
-  return data.map((f) => base + '/data/' + hash + '/' + f);
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const j = await getJson(BASE + '/at-home/server/' + chapterId);
+      const base = j.baseUrl, hash = j.chapter && j.chapter.hash;
+      // data-saver: صور أخف (مناسبة لـ *6)، و data العادية كبديل
+      const saver = (j.chapter && j.chapter.dataSaver) || [];
+      const data = (j.chapter && j.chapter.data) || [];
+      const files = saver.length ? saver : data;
+      const mode = saver.length ? 'data-saver' : 'data';
+      if (!base || !hash || !files.length) throw new Error('no pages');
+      return files.map((f) => base + '/' + mode + '/' + hash + '/' + f);
+    } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 800)); }
+  }
+  throw lastErr || new Error('no pages');
 }
 module.exports = { getManga, getChapters, getPages };

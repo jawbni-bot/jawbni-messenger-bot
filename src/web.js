@@ -153,6 +153,27 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'الأفلام ما جاوش دابا، عاود جرب من بعد.' });
     }
   }
+  // بروكسي صور المانغا: الأغلفة والصفحات كيدوزو من سيرفر جاوبني باش يبانو فالتيليفون (بعض شبكات *6 كتحجب نطاق MangaDex مباشرة)
+  async function proxyImg(res, imgUrl) {
+    const r = await fetch(imgUrl, { headers: { 'user-agent': 'Jawbni/1.0 https://jawbni-messenger-bot.onrender.com' }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw new Error('img ' + r.status);
+    const buf = Buffer.from(await r.arrayBuffer());
+    res.writeHead(200, { 'content-type': r.headers.get('content-type') || 'image/jpeg', 'cache-control': 'public, max-age=3600' });
+    res.end(buf);
+  }
+  const mgCover = url.pathname.match(/^\/api\/manga\/cover\/([0-9a-f-]{36})\/([A-Za-z0-9._-]+)$/);
+  if (req.method === 'GET' && mgCover) {
+    try { await proxyImg(res, 'https://uploads.mangadex.org/covers/' + mgCover[1] + '/' + mgCover[2] + '.256.jpg'); return; }
+    catch (e) { res.writeHead(502); res.end(); return; }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/manga/page') {
+    const u = String(url.searchParams.get('u') || '');
+    let host = '';
+    try { host = new URL(u).hostname; } catch (e) {}
+    if (!host.endsWith('.mangadex.network') && host !== 'uploads.mangadex.org') { res.writeHead(400); res.end(); return; }
+    try { await proxyImg(res, u); return; }
+    catch (e) { res.writeHead(502); res.end(); return; }
+  }
   if (req.method === 'GET' && url.pathname === '/api/manga') {
     if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
@@ -174,8 +195,7 @@ async function handleApi(req, res, url) {
       return json(res, 200, { chapters });
     } catch (e) { return json(res, 502, { error: 'الفصول ما جاوش دابا.' }); }
   }
-  const mgPg = url.pathname.match(/^\/api\/manga\/chapter\/([0-9a-f-]{36})\/pages$/);
-  if (req.method === 'GET' && mgPg) {
+  const mgPg = url.pathname.match(/^\/api\/manga\/chapter\/([0-9a-f-]{36})\/pages$/);  if (req.method === 'GET' && mgPg) {
     if (limited(ip, 'mg', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
       const pages = await require('./manga').getPages(mgPg[1]);
