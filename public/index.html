@@ -106,6 +106,14 @@
     <p class="small" style="text-align:center">المانغا والمانهوا من MangaDex · القراءة من الفصول المترجمة المتوفرة.</p>
   </section>
 
+  <section id="an-view" class="view" hidden>
+    <div class="mv-fab"><button type="button" id="an-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="mv-search"><form id="an-form" class="glass" autocomplete="off"><input id="an-q" type="search" placeholder="قلب على أنمي..." aria-label="قلب على أنمي" enterkeyhint="search"></form></div>
+    <div id="an-detail" hidden></div>
+    <div id="an-body"></div>
+    <p class="small" style="text-align:center">الأنمي من Kitsu · المقطع الدعائي الرسمي داخل جاوبني، والمشاهدة الكاملة فـ Crunchyroll و Netflix.</p>
+  </section>
+
 </div>
 
 <div id="drawer" hidden><div class="dbg" id="dbg"></div><aside class="glass dpanel" role="dialog" aria-label="المحادثات والذاكرة">
@@ -117,6 +125,7 @@
     <button id="tab-wx" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 0 1 0 9z"/></svg>الطقس</button>
     <button id="tab-mv" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>أفلام</button>
     <button id="tab-mg" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>مانغا</button>
+    <button id="tab-an" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>أنمي</button>
     <button id="tab-pdf" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6M4 14h6v6"/></svg>PDF</button>
   </nav>
 
@@ -138,6 +147,7 @@
 <script src="/weather.js?v=71"></script>
 <script src="/movies.js?v=1"></script>
 <script src="/manga.js?v=1"></script>
+<script src="/anime.js?v=1"></script>
 <script src="/app.js?v=73"></script>
 </body>
 </html>

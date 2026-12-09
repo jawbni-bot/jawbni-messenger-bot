@@ -438,19 +438,20 @@
 
   // التبويبات
   function saveLast() {
-    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : !$('mv-view').hidden ? 'mv' : !$('mg-view').hidden ? 'mg' : 'chat'; localStorage.setItem('jawbni-last', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
+    try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : !$('mv-view').hidden ? 'mv' : !$('mg-view').hidden ? 'mg' : !$('an-view').hidden ? 'an' : 'chat'; localStorage.setItem('jawbni-last', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
   }
   function tab(name) {
     try { closeDrawer(); } catch (e) {}
-    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum'; $('wx-view').hidden = name !== 'wx'; $('mv-view').hidden = name !== 'mv'; $('mg-view').hidden = name !== 'mg';
-    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum'); $('tab-wx').classList.toggle('active', name === 'wx'); $('tab-mv').classList.toggle('active', name === 'mv'); $('tab-mg').classList.toggle('active', name === 'mg');
+    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum'; $('wx-view').hidden = name !== 'wx'; $('mv-view').hidden = name !== 'mv'; $('mg-view').hidden = name !== 'mg'; $('an-view').hidden = name !== 'an';
+    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum'); $('tab-wx').classList.toggle('active', name === 'wx'); $('tab-mv').classList.toggle('active', name === 'mv'); $('tab-mg').classList.toggle('active', name === 'mg'); $('tab-an').classList.toggle('active', name === 'an');
     if (name === 'wx' && window.jawbniWx) window.jawbniWx.show();
     if (name === 'mv' && window.jawbniMv) window.jawbniMv.show();
     if (name === 'mg' && window.jawbniMg) window.jawbniMg.show();
+    if (name === 'an' && window.jawbniAn) window.jawbniAn.show();
     saveLast();
   }
-  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum'); $('tab-wx').onclick = () => tab('wx'); $('tab-mv').onclick = () => tab('mv'); $('tab-mg').onclick = () => tab('mg');
-  if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx' || restoreTab === 'mv' || restoreTab === 'mg') tab(restoreTab);
+  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum'); $('tab-wx').onclick = () => tab('wx'); $('tab-mv').onclick = () => tab('mv'); $('tab-mg').onclick = () => tab('mg'); $('tab-an').onclick = () => tab('an');
+  if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx' || restoreTab === 'mv' || restoreTab === 'mg' || restoreTab === 'an') tab(restoreTab);
   $('tab-pdf').onclick = () => {
     try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
     location.href = '/pdf.html';
