@@ -18,7 +18,7 @@
     ['سيدي قاسم', 'Sidi Kacem', 34.2214, -5.7077], ['بركان', 'Berkane', 34.92, -2.32], ['الفقيه بن صالح', 'Fkih Ben Salah', 32.5, -6.69]
   ];
   var QUICK = [0, 1, 2, 3, 4, 5, 6, 7];
-  var cur = 0, loaded = 0, seq = 0;
+  var cur = 0, loaded = 0, seq = 0, last = null, nf = false;
   try { var sv = parseInt(localStorage.getItem('jawbni-wx-city'), 10); if (sv >= 0 && sv < CITIES.length) cur = sv; } catch (e) {}
 
   var norm = function (s) {
@@ -82,7 +82,7 @@
   }
   function pick(i) {
     cur = i; try { localStorage.setItem('jawbni-wx-city', String(i)); } catch (e) {}
-    $('wx-q').value = ''; $('wx-res').hidden = true; renderChips(); load();
+    nf = false; $('wx-q').value = ''; $('wx-res').hidden = true; renderChips(); load();
   }
   var VI = {
     rain: ['#22d3a5', '<path d="M12 3a9 9 0 0 0-9 9h18a9 9 0 0 0-9-9zM12 12v6a2 2 0 0 1-4 0"/>'],
@@ -128,7 +128,7 @@
       h += '<div class="wx-d"><span class="n">' + dayName(x.date, i) + '</span>' + icon(x.sym) + '<span class="ds">' + desc(x.sym) + '</span><span class="hi">' + N(x.max) + '°</span><span class="lo">' + N(x.min) + '°</span></div>';
     });
     h += '</div>';
-    var now = new Date();
+    var now = d._at || new Date();
     var a = d.hourly.map(function (x) { return x.t; });
     h += '<button type="button" id="wx-tog" class="lnk wx-tog">تفاصيل أكثر</button><div id="wx-more" hidden><div class="wx-grid">' +
       '<div><div class="in"><span>كيحس بيه بحال</span><b>' + N(Math.round(c.feels)) + '°</b></div></div>' +
@@ -147,15 +147,27 @@
     var my = ++seq, c = CITIES[cur];
     $('wx-body').innerHTML = '<div id="wx-msg">كنجيب الطقس...</div>';
     fetch('/api/weather?lat=' + c[2] + '&lon=' + c[3]).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'err'); return j; }); })
-      .then(function (d) { if (my === seq) { render(d); loaded = Date.now(); } })
-      .catch(function (e) { if (my === seq) $('wx-body').innerHTML = '<div id="wx-msg">' + (e.message && /[\u0600-\u06FF]/.test(e.message) ? e.message : 'ما قدرناش نجيبو الطقس. تأكد من الإنترنت وعاود.') + '<br><br><button type="button" class="primary" id="wx-retry">عاود</button></div>'; if ($('wx-retry')) $('wx-retry').onclick = load; });
+      .then(function (d) { if (!d || !d.cur || !d.daily || !d.daily.length || !d.hourly || !d.hourly.length) throw new Error('empty'); if (my === seq) { d._at = new Date(); last = { d: d, i: cur }; nf = false; render(d); loaded = Date.now(); } })
+      .catch(function (e) { if (my === seq) { last = null; nf = false; } if (my === seq) $('wx-body').innerHTML = '<div id="wx-msg">' + (e.message && /[\u0600-\u06FF]/.test(e.message) ? e.message : 'ما قدرناش نجيبو الطقس. تأكد من الإنترنت وعاود.') + '<br><br><button type="button" class="primary" id="wx-retry">عاود</button></div>'; if ($('wx-retry')) $('wx-retry').onclick = load; });
+  }
+  function restore() {
+    if (!nf) return; nf = false;
+    if (last && last.i === cur) render(last.d); else load();
   }
   function search() {
-    var q = norm($('wx-q').value), ul = $('wx-res');
-    if (!q) { ul.hidden = true; return; }
+    var raw = $('wx-q').value, q = norm(raw), ul = $('wx-res');
+    if (!q) { ul.hidden = true; restore(); return; }
     var m = [];
     CITIES.forEach(function (c, i) { if (norm(c[0]).indexOf(q) >= 0 || norm(c[1]).indexOf(q) >= 0) m.push(i); });
-    ul.innerHTML = m.length ? m.slice(0, 8).map(function (i) { return '<li data-i="' + i + '"><span>' + CITIES[i][0] + '</span><small>' + CITIES[i][1] + '</small></li>'; }).join('') : '<li>ما لقينا هاد المدينة</li>';
+    if (!m.length) {
+      ul.hidden = true; nf = true; seq++;
+      var h = '<div id="wx-msg"><b>ما لقيناش «' + raw.replace(/[<>&"]/g, '') .slice(0, 30) + '» فاللائحة.</b><br>تأكد من الكتابة، ولا جرب أقرب مدينة كبيرة. هادو شي مدن:<div class="wx-sug">';
+      QUICK.forEach(function (i) { h += '<button type="button" data-wxi="' + i + '">' + CITIES[i][0] + '</button>'; });
+      $('wx-body').innerHTML = h + '</div></div>';
+      return;
+    }
+    restore();
+    ul.innerHTML = m.slice(0, 8).map(function (i) { return '<li data-i="' + i + '"><span>' + CITIES[i][0] + '</span><small>' + CITIES[i][1] + '</small></li>'; }).join('');
     ul.hidden = false;
   }
   var inited = false;
@@ -163,6 +175,7 @@
     if (inited) return; inited = true;
     $('wx-back').onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
     $('wx-q').oninput = search;
+    $('wx-body').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-wxi]') : null; if (b) pick(+b.getAttribute('data-wxi')); });
     $('wx-form').onsubmit = function (e) { e.preventDefault(); var f = $('wx-res').querySelector('li[data-i]'); if (f) pick(+f.getAttribute('data-i')); };
     $('wx-res').onclick = function (e) { var li = e.target.closest ? e.target.closest('li[data-i]') : null; if (li) pick(+li.getAttribute('data-i')); };
     $('wx-chips').onclick = function (e) { var b = e.target.closest ? e.target.closest('button[data-i]') : null; if (b) pick(+b.getAttribute('data-i')); };
