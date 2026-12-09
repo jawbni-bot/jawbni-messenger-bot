@@ -25,19 +25,24 @@ ul{margin:0;padding-inline-start:20px}
 <main>
 <a class="back" href="/">← رجع لجاوبني</a>
 <h1>إحصائيات جاوبني</h1>
-<p class="mut">عداد مجهول: كيحسب الأجهزة، ماشي الأشخاص.</p>
+<p class="mut">عداد مجهول: كيحسب الأجهزة، ماشي الأشخاص. هاد الصفحة للأدمن بوحدو.</p>
 <section class="card glass"><h2>مجموع الأجهزة</h2><p id="total" style="font-size:40px;font-weight:700;margin:0">…</p></section>
 <section class="card glass"><h2>نشيطين اليوم</h2><p id="today" style="font-size:40px;font-weight:700;margin:0">…</p></section>
 <section class="card glass"><h2>آخر 7 أيام</h2><ul id="days"></ul></section>
+<section class="card glass"><h2>الزوار (IP والبلد)</h2><p class="mut" id="vnote">…</p><ul id="visitors" style="list-style:none;padding:0"></ul></section>
 <p class="mut" id="note"></p>
 </main>
 <script>
-fetch('/api/stats').then(r=>r.json()).then(s=>{
+const K=new URLSearchParams(location.search).get('k')||'';
+fetch('/api/stats?k='+encodeURIComponent(K)).then(r=>r.json()).then(s=>{
 const n=v=>v==null?'؟':String(v);
 document.getElementById('total').textContent=n(s.total);
 document.getElementById('today').textContent=n(s.today);
 document.getElementById('days').innerHTML=s.days.map(d=>'<li><span dir="ltr">'+d.day+'</span>: '+n(d.active)+'</li>').join('');
 document.getElementById('note').textContent='كيحسب من نهار '+s.since+'. الجهاز لي بدل المتصفح ولا مسح البيانات كيتحسب جهاز جديد.';
+const v=s.visitors||{};
+document.getElementById('vnote').textContent=(v.count||0)+' زيارة، '+(v.unique_ips||0)+' IP مختلف. كيتحيدو من بعد '+(v.retention_hours||24)+' ساعة.';
+document.getElementById('visitors').innerHTML=(v.items||[]).map(x=>'<li dir="ltr" style="font-size:13px;line-height:1.9;border-bottom:1px solid rgba(128,128,128,.2);padding:4px 0">'+x.time.replace('T',' ').slice(0,16)+' · '+x.ip+' · '+x.country+(x.city?' ('+x.city+')':'')+' · '+x.device+'</li>').join('')||'<li class="mut">ما كاين حتى زيارة مسجلة دابا.</li>';
 }).catch(()=>{document.getElementById('note').textContent='ما قدرناش نجيبو الأرقام دابا.'});
 </script>
 </body>
