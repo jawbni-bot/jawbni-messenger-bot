@@ -343,3 +343,11 @@ html,body{overflow-x:hidden;max-width:100%}
 /* ===== غلاف زجاجي حول شعار ج فالهيدر ===== */
 .brand .logo{box-sizing:border-box;width:44px;height:44px;padding:9px;border-radius:15px;background:var(--glass2);border:1px solid var(--line);box-shadow:0 8px 22px rgba(10,10,40,.22),inset 0 1px 0 rgba(255,255,255,.3);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .legacy-ios .brand .logo{width:38px;height:38px;padding:7px;border-radius:13px;transform:none}
+/* v63: أزرار الجنب شفافة باش ما يغطيوش النص */
+#chat-view #modebar button,#chat-view:not(.empty) #modebar button{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.55);box-shadow:0 2px 8px rgba(10,10,40,.12);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:.78}
+:root[data-theme=dark] #chat-view #modebar button{background:rgba(20,18,50,.2);border-color:rgba(255,255,255,.3)}
+#chat-view #modebar button:active,#chat-view #modebar button.on{opacity:1}
+#chat-view #modebar button.on{background:linear-gradient(135deg,rgba(45,212,176,.85),rgba(99,102,241,.85))}
+.legacy-ios #chat-view #modebar button{background:rgba(255,255,255,.3);-webkit-backdrop-filter:none;backdrop-filter:none}
+.legacy-ios[data-theme=dark] #chat-view #modebar button{background:rgba(54,48,128,.35)}
+.legacy-ios #chat-view #modebar button.on{background:#6366f1}
