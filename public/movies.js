@@ -2,7 +2,8 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var GENRES = [['أكشن', 'action'], ['كوميديا', 'comedy'], ['دراما', 'drama'], ['رعب', 'horror'], ['خيال علمي', 'sci-fi'], ['أنيميشن', 'animation'], ['مغامرة', 'adventure'], ['رومانسي', 'romance']];
-  var loaded = 0, seq = 0, inited = false, curList = [];
+  var FREE_CATS = [['الكل', ''], ['رسوم متحركة', 'animation'], ['خيال علمي', 'scifi'], ['رعب', 'horror'], ['كوميديا', 'comedy'], ['دراما', 'drama'], ['ويسترن', 'western']];
+  var loaded = 0, seq = 0, inited = false, curList = [], freeMode = false;
 
   function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
@@ -21,9 +22,11 @@
     $('mv-body').innerHTML = h;
   }
 
-  function load(q, free) {
+  function load(q, free, cat) {
     var my = ++seq;
-    var url = free ? '/api/movies?free=1' + (q ? '&q=' + encodeURIComponent(q) : '') : (q ? '/api/movies?q=' + encodeURIComponent(q) : '/api/movies');
+    freeMode = !!free;
+    var url = free ? '/api/movies?free=1' + (q ? '&q=' + encodeURIComponent(q) : '') + (cat ? '&cat=' + encodeURIComponent(cat) : '') : (q ? '/api/movies?q=' + encodeURIComponent(q) : '/api/movies');
+    if (free) $('mv-chips').innerHTML = '<button type="button" data-top="1">← الرائجة</button>' + FREE_CATS.map(function (g) { return '<button type="button" data-cat="' + g[1] + '">' + g[0] + '</button>'; }).join('');
     $('mv-body').innerHTML = '<div id="mv-msg">كنجيب الأفلام...</div>';
     fetch(url).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'err'); return j; }); })
       .then(function (d) {
@@ -46,7 +49,7 @@
       (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '') +
       '<h3>' + esc(m.title) + '</h3><p class="mv-m">' + esc(meta) + '</p>' +
       (m.desc ? '<p class="mv-d">' + esc(m.desc) + '</p>' : '') +
-      (m.embed ? '<iframe src="' + esc(m.embed) + '" width="100%" height="300" frameborder="0" allowfullscreen></iframe><p class="small">شاهد الفيلم كامل هنا — مجاني (أرشيف الإنترنت)</p>' : '') +
+      (m.embed ? '<div class="mv-player"><iframe src="' + esc(m.embed) + '" width="100%" height="360" frameborder="0" allowfullscreen allow="fullscreen"></iframe></div><p class="small">▶️ شاهد الفيلم كامل هنا وسط جاوبني — مجاني (أرشيف الإنترنت)</p>' : '') +
       (m.preview ? '<video src="' + esc(m.preview) + '" controls preload="none" playsinline></video><p class="small">مقطع دعائي قصير</p>' : '') +
       (m.link ? '<a class="primary mv-link" href="' + esc(m.link) + '" target="_blank" rel="noopener">شوف فـ iTunes</a>' : '') +
       '</div>';
@@ -63,7 +66,9 @@
     $('mv-chips').innerHTML = '<button type="button" data-free="1">🎬 شاهد مجانا</button>' + GENRES.map(function (g) { return '<button type="button" data-q="' + g[1] + '">' + g[0] + '</button>'; }).join('');
     $('mv-chips').onclick = function (e) {
       var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      if (b.getAttribute('data-top')) { closeDetail(); $('mv-chips').innerHTML = '<button type="button" data-free="1">🎬 شاهد مجانا</button>' + GENRES.map(function (g) { return '<button type="button" data-q="' + g[1] + '">' + g[0] + '</button>'; }).join(''); load(''); return; }
       if (b.getAttribute('data-free')) { $('mv-q').value = ''; closeDetail(); load('', true); return; }
+      if (b.hasAttribute('data-cat')) { closeDetail(); load('', true, b.getAttribute('data-cat')); return; }
       $('mv-q').value = b.textContent; closeDetail(); load(b.getAttribute('data-q'));
     };
     $('mv-body').addEventListener('click', function (e) {
