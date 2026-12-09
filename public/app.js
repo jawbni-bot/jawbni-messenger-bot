@@ -533,6 +533,17 @@
 
   // PWA
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // v65 ديسكتوب: القائمة كتبقى ديما ظاهرة فالجنب
+  (function () {
+    const mq = window.matchMedia && window.matchMedia('(min-width:1100px)');
+    if (!mq) return;
+    let t;
+    const go = () => { if (mq.matches) { try { renderDrawer(); } catch (e) {} } };
+    const later = () => { clearTimeout(t); t = setTimeout(go, 500); };
+    try { new MutationObserver(later).observe(msgsEl, { childList: true }); } catch (e) {}
+    if (mq.addListener) mq.addListener(go);
+    go();
+  })();
   let deferred;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('install').hidden = false; });
   $('install-btn').onclick = async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; } $('install').hidden = true; };
