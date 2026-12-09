@@ -1,5 +1,10 @@
 const config = require('./config');
 
+// سقوف الحجم: كل توكن كيتحسب فالحصة المجانية (8,000 فالدقيقة، 200,000 فالنهار)
+const MAX_HIST_MSGS = 6;
+const MAX_HIST_CHARS = 2500;
+const MAX_MEM_CHARS = 800;
+
 const { ADMIN_PROMPT } = require('./admin-prompt');
 const SYSTEM_PROMPT =
   'الهوية (قاعدة ثابتة): سميتك "جاوبني"، مساعد ذكي كيهضر بالدارجة المغربية. هادي هي الهوية ديالك الوحيدة. ' +
@@ -45,7 +50,10 @@ async function askGroq(userText, fetchImpl = fetch) {
 
 function memSystem(prompt, mem) {
   if (!mem.length) return prompt;
-  return prompt + '\n\nمعلومات كتعرفها على المستعمل (من محادثات قبل، استعملها غير إلا كانت مفيدة وما تقولهاش كل مرة):\n' + mem.map((m) => '- ' + m).join('\n');
+  const picked = []; let used = 0;
+  for (const m of mem) { if (picked.length && used + m.length > MAX_MEM_CHARS) break; picked.push(m); used += m.length; }
+  if (!picked.length) return prompt;
+  return prompt + '\n\nمعلومات كتعرفها على المستعمل (من محادثات قبل، استعملها غير إلا كانت مفيدة وما تقولهاش كل مرة):\n' + picked.map((m) => '- ' + m).join('\n');
 }
 
 const { featuresPrompt } = require('./features');
@@ -63,31 +71,71 @@ function cleanMemory(memory) {
 }
 
 let visionModelCache = '';
+
+// كل مزوّد عندو URL ومفتاح خاصو. وكل موديل عندو الحصة المجانية ديالو بوحدو،
+// حيت الحصة كتكون لكل موديل ماشي لكل مفتاح.
+const PROVIDERS = {
+  groq: () => ({ url: config.groqUrl, key: config.groqKey }),
+  google: () => ({ url: config.geminiUrl, key: config.geminiKey }),
+};
+
+// اللائحة كتجي من GROQ_MODELS: "openai/gpt-oss-120b,openai/gpt-oss-20b,google:gemini-2.5-flash"
+function modelChain() {
+  const raw = String(config.groqModels || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const list = raw.length ? raw : [config.groqModel, config.groqFallbackModel].filter(Boolean);
+  return list.map((s) => {
+    const i = s.indexOf(':');
+    return i > 0 ? { provider: s.slice(0, i), model: s.slice(i + 1) } : { provider: 'groq', model: s };
+  });
+}
+function providerOf(entry) { return (PROVIDERS[entry.provider] || PROVIDERS.groq)(); }
+
+async function callEntry(fetchImpl, entry, payload) {
+  const p = providerOf(entry);
+  if (!p.key) throw new Error('مفتاح ' + entry.provider + ' ناقص');
+  return fetchImpl(p.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` },
+    body: JSON.stringify({ ...payload, model: entry.model }),
+  });
+}
+
 async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', images = [], extra = '') {
   const admin = mode === 'admin';
   if (!config.groqKey) throw new Error('GROQ_API_KEY ناقص');
-  const msgs = (Array.isArray(history) ? history : [])
+  let msgs = (Array.isArray(history) ? history : [])
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-    .slice(-12)
+    .slice(-MAX_HIST_MSGS)
     .map((m) => ({ role: m.role, content: m.content.slice(0, admin ? 8000 : 4000) }));
+  // سقف على مجموع الحروف: كنحيّدو الأقدم باش الطلب يبقى صغير (الحصة المجانية بالتوكنز)
+  let usedChars = 0; const kept = [];
+  for (let i = msgs.length - 1; i >= 0; i--) { const len = msgs[i].content.length; if (kept.length && usedChars + len > MAX_HIST_CHARS) break; kept.unshift(msgs[i]); usedChars += len; }
+  msgs = kept;
   if (!msgs.length || msgs[msgs.length - 1].role !== 'user') throw new Error('رسالة ناقصة');
   const imgs = Array.isArray(images) ? images.filter((u) => typeof u === 'string').slice(0, 3) : [];
   if (imgs.length) {
     const lastMsg = msgs[msgs.length - 1];
     lastMsg.content = [{ type: 'text', text: lastMsg.content || 'فسر ليا هاد الصورة' }, ...imgs.map((url) => ({ type: 'image_url', image_url: { url } }))];
   }
-  const call = (model) => fetchImpl(config.groqUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) + (admin ? '' : extra) }, ...msgs],
-      temperature: admin ? 0.4 : 0.7,
-      max_tokens: imgs.length ? 1200 : admin ? 1600 : 1600,
-    }),
-  });
-  let res = await call(imgs.length ? (visionModelCache || config.groqVisionModel) : config.groqModel);
-  if (res.status === 429 && imgs.length) { await new Promise((r) => setTimeout(r, 8000)); res = await call(visionModelCache || config.groqVisionModel); }
+  const payload = {
+    messages: [{ role: 'system', content: admin ? ADMIN_PROMPT : memSystem(WEB_PROMPT, cleanMemory(memory)) + (admin ? '' : extra) }, ...msgs],
+    temperature: admin ? 0.4 : 0.7,
+    max_tokens: imgs.length ? 1200 : admin ? 1600 : 1600,
+  };
+  // كنقيسو الموديلات بالترتيب. إلا كان 429 (الحصة) ولا الموديل تبدل/تحيد، كنمشيو للي موراه.
+  const list = imgs.length ? [{ provider: 'groq', model: visionModelCache || config.groqVisionModel }] : modelChain();
+  let res = null;
+  for (let i = 0; i < list.length; i++) {
+    const entry = list[i];
+    if (!providerOf(entry).key) continue;
+    res = await callEntry(fetchImpl, entry, payload);
+    if (res.ok) break;
+    if (imgs.length && res.status === 429) { await new Promise((r) => setTimeout(r, 8000)); res = await callEntry(fetchImpl, entry, payload); if (res.ok) break; }
+    const retryable = res.status === 429 || res.status === 503 || res.status === 400 || res.status === 404 || res.status === 401 || res.status === 403;
+    console.log('model fail:', entry.provider + ':' + entry.model, res.status, retryable && i + 1 < list.length ? '-> next' : '-> stop');
+    if (!retryable) break;
+  }
+  if (!res) throw new Error('ما كاينش موديل متوفر دابا (المفاتيح ناقصة)');
   let seenIds = [];
   if (!res.ok && imgs.length && (res.status === 400 || res.status === 404)) {
     // الموديل ديال الصور ممكن تبدل: كنقلبو على موديل آخر كيقبل الصور من لايحة Groq
@@ -96,7 +144,7 @@ async function chatGroq(history, fetchImpl = fetch, memory = [], mode = '', imag
       const ids = lr.ok ? ((await lr.json()).data || []).map((m) => m.id) : [];
       seenIds = ids;
       const alt = ids.find((id) => id !== config.groqVisionModel && /(vision|scout|maverick|-vl)/i.test(id));
-      if (alt) { res = await call(alt); if (res.ok) visionModelCache = alt; }
+      if (alt) { res = await callEntry(fetchImpl, { provider: 'groq', model: alt }, payload); if (res.ok) visionModelCache = alt; }
     } catch (e) { /* نبقاو على الخطأ الأصلي */ }
   }
   if (!res.ok) {
@@ -135,4 +183,19 @@ async function extractFacts(userText, memory = [], fetchImpl = fetch) {
   } catch { return []; }
 }
 
-module.exports = { askGroq, chatGroq, extractFacts, cleanMemory, SYSTEM_PROMPT };
+// استعمال داخلي: قياس جودة موديل واحد بجواب واحد (كتستعمل من /api/model-test المحمي)
+async function chatOnce(entryStr, userText, memory = [], fetchImpl = fetch) {
+  const i = entryStr.indexOf(':');
+  const entry = i > 0 ? { provider: entryStr.slice(0, i), model: entryStr.slice(i + 1) } : { provider: 'groq', model: entryStr };
+  const t0 = Date.now();
+  const payload = { messages: [{ role: 'system', content: memSystem(WEB_PROMPT, cleanMemory(memory)) }, { role: 'user', content: String(userText).slice(0, 500) }], temperature: 0.7, max_tokens: 700 };
+  try {
+    const res = await callEntry(fetchImpl, entry, payload);
+    let data = null, raw = '';
+    if (res.ok) { try { data = await res.json(); } catch (e) {} } else { raw = await res.text().catch(() => ''); }
+    const reply = data && data.choices && data.choices[0] && data.choices[0].message ? String(data.choices[0].message.content || '') : '';
+    return { model: entryStr, status: res.status, ms: Date.now() - t0, usage: (data && data.usage) || null, reply: reply.slice(0, 1500), err: res.ok ? '' : raw.slice(0, 200) };
+  } catch (e) { return { model: entryStr, status: 0, ms: Date.now() - t0, err: String(e.message).slice(0, 200) }; }
+}
+
+module.exports = { askGroq, chatGroq, extractFacts, cleanMemory, SYSTEM_PROMPT, chatOnce };
