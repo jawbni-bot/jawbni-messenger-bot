@@ -212,5 +212,18 @@
     });
     $('fb-refresh').onclick = function () { load(); };
   }
-  window.jawbniFb = { show: function () { init(); load(); } };
+  function openTab() {
+    var dc = document.getElementById('dclose');
+    if (dc && dc.offsetParent !== null) { try { dc.click(); } catch (e) {} }
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].hidden = true;
+    var f = document.getElementById('fb-view');
+    if (f) f.hidden = false;
+    var btn = document.getElementById('tab-fb');
+    if (btn) btn.className = 'active';
+    init(); load();
+  }
+  var tabBtn = document.getElementById('tab-fb');
+  if (tabBtn) tabBtn.onclick = openTab;
+  window.jawbniFb = { show: openTab };
 })();
