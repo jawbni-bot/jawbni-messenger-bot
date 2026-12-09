@@ -582,6 +582,41 @@
     if (mq.addListener) mq.addListener(go);
     go();
   })();
+  // ===== ارتفاع التطبيق كيتبع الشاشة الحقيقية =====
+  // سفاري فالتليفون: من بعد الرجوع من صفحة أخرى (PDF) كيقدر يحسب 100dvh بالشريط مخبي،
+  // فصندوق الرسائل كيطلع تحت الشاشة وما كيبانش. هنا كناخدو الارتفاع الحقيقي من visualViewport.
+  (function () {
+    const app = document.querySelector('.app');
+    const form = $('chat-form');
+    let lastH = 0;
+    function fit() {
+      const vv = window.visualViewport;
+      const h = Math.round((vv && vv.height) || window.innerHeight || 0);
+      if (!h || h < 120) return;
+      if (h !== lastH) { lastH = h; document.documentElement.style.setProperty('--vvh', h + 'px'); }
+      if (!app || !form) return;
+      // شبكة أمان: إلا خرج صندوق الرسائل على الشاشة نرجعه بالقوة
+      const r = form.getBoundingClientRect();
+      if (r.bottom > h + 2 || r.top < 0) {
+        app.style.height = h + 'px';
+        try { form.scrollIntoView({ block: 'end' }); } catch (e) {}
+      } else if (app.style.height) {
+        app.style.height = '';
+      }
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', () => setTimeout(fit, 250));
+    window.addEventListener('pageshow', (e) => {
+      // رجوع من صفحة أخرى: نسدو القائمة إلا بقات محلولة، باش الشات يبقى خدام
+      if (e.persisted) { const d = document.getElementById('drawer'); if (d) d.hidden = true; }
+      setTimeout(fit, e.persisted ? 0 : 60);
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(fit, 120); });
+    if (window.visualViewport) { try { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); } catch (e) {} }
+    if (window.ResizeObserver) { try { new ResizeObserver(fit).observe(document.body); } catch (e) {} }
+  })();
+
   let deferred;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; $('install').hidden = false; });
   $('install-btn').onclick = async () => { if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; } $('install').hidden = true; };
