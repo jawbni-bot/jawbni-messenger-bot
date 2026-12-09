@@ -189,7 +189,7 @@
     const typing = add('bot', 'كنكتب...', 'typing');
     sendBtn.disabled = true;
     const idx = mine.msgs.indexOf(ent);
-    const sendMsgs = mine.msgs.slice(0, idx + 1).filter((m) => m === ent || !m.failed).slice(-12).map((m) => ({ role: m.role, content: m.content }));
+    const sendMsgs = mine.msgs.slice(0, idx + 1).filter((m) => m === ent || !m.failed).slice(-6).map((m) => ({ role: m.role, content: m.content }));
     const imgs = pendImgs.get(ent) || (images && images.length ? images : undefined);
     const fail = (msg) => { typing.remove(); ent.failed = true; ent.err = msg; addFail(ent); };
     try {
