@@ -25,4 +25,19 @@ function isSupportedUrl(u) {
   }
 }
 
-module.exports = { extractUrl, isSupportedUrl };
+// فيديوهات مجانية قانونا: روابط مباشرة (mp4/webm...) وأرشيف الإنترنت (archive.org)
+const DIRECT_VIDEO = /\.(mp4|webm|m4v|mov|ogv|mkv)$/i;
+
+function isDirectVideo(u) {
+  try {
+    const x = new URL(u);
+    if (x.protocol !== 'http:' && x.protocol !== 'https:') return false;
+    return DIRECT_VIDEO.test(x.pathname);
+  } catch { return false; }
+}
+
+function isArchiveUrl(u) {
+  try { return /(^|\.)archive\.org$/i.test(new URL(u).hostname); } catch { return false; }
+}
+
+module.exports = { extractUrl, isSupportedUrl, isDirectVideo, isArchiveUrl };
