@@ -265,13 +265,16 @@ async function botolaBuild() {
   all.sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
   const table = computeTable(all);
   const last = rounds.slice(-2).reverse();
-  const results = last.map((rd) => ({ round: rd.r, matches: rd.ev.slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts))) }));
+  const sortTs = (a, b) => String(a.ts).localeCompare(String(b.ts));
+  const results = last.map((rd) => ({ round: rd.r, matches: rd.ev.slice().sort(sortTs) }));
+  const allRounds = rounds.map((rd) => ({ round: rd.r, matches: rd.ev.slice().sort(sortTs) })).sort((a, b) => b.round - a.round);
   const data = {
     league: 'البطولة المغربية',
     season,
     round: current ? current.r : (rounds.length ? rounds[rounds.length - 1].r : 0),
     current: current ? current.ev.sort((a, b) => String(a.ts).localeCompare(String(b.ts))) : [],
     results,
+    rounds: allRounds,
     standings: table,
     extras: extrasOf(all, table, results),
     matches: all.length,
