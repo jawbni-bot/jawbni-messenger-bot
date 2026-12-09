@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أخبار هسبريس - جاوبني</title>
+<script>try{var t=localStorage.getItem("jawbni-theme");if(t)document.documentElement.setAttribute("data-theme",t);var p=localStorage.getItem("jawbni-pal");if(p)document.documentElement.setAttribute("data-pal",p)}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{overflow:auto;min-height:100vh;text-align:start;display:block}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:16px 14px 60px}
+.back{display:inline-block;margin:8px 0 4px;color:var(--txt);text-decoration:underline}
+h1{font-size:22px;margin:8px 0 2px}
+.mut{color:var(--mut)}
+.card{border-radius:20px;padding:0;margin:14px 0;overflow:hidden}
+.card img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:rgba(128,128,128,.12)}
+.card .bd{padding:14px 16px 16px}
+.card h2{font-size:17px;line-height:1.6;margin:0 0 8px}
+.card p{font-size:15px;line-height:1.9;margin:0 0 10px}
+.src{font-size:13px;color:var(--mut);text-decoration:none;display:inline-block}
+.src b{font-weight:500}
+.wait{font-size:14px;color:var(--mut)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(128,128,128,.35);border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<main>
+<a class="back" href="/">← رجع لجاوبني</a>
+<h1>أخبار هسبريس</h1>
+<p class="mut" id="upd">كنجيب الأخبار من الفيد الرسمي ديال هسبريس، وكنلخصها بالدارجة بكلامنا.</p>
+<div id="list"><p class="wait"><span class="spin"></span>كنجيب الأخبار...</p></div>
+</main>
+<script>
+const L=document.getElementById('list'), U=document.getElementById('upd');
+let tries=0;
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function card(it){
+  return '<article class="card glass">'+
+    (it.image?'<img loading="lazy" src="'+esc(it.image)+'" alt="" referrerpolicy="no-referrer">':'')+
+    '<div class="bd"><h2>'+esc(it.title)+'</h2>'+
+    (it.summary?'<p>'+esc(it.summary)+'</p>':'<p class="wait"><span class="spin"></span>كنلخصو بالدارجة...</p>')+
+    '<a class="src" href="'+esc(it.url)+'" target="_blank" rel="noopener">المصدر: <b>هسبريس</b></a>'+
+    '</div></article>';
+}
+async function load(first){
+  try{
+    const r=await fetch('/api/news',{cache:'no-store'});
+    const j=await r.json();
+    if(!j.items){throw new Error(j.error||'x');}
+    L.innerHTML=j.items.map(card).join('');
+    U.textContent='آخر تحديث: '+new Date(j.updated).toLocaleTimeString('ar-MA',{hour:'2-digit',minute:'2-digit'})+' — المصدر: هسبريس';
+    const missing=j.items.some(x=>!x.summary);
+    if(missing && tries<6){tries++; setTimeout(()=>load(false), 7000);}
+    if(missing && tries>=6){document.querySelectorAll('.wait').forEach(el=>{el.textContent='ما قدرتش نلخص هاد الخبر دابا. عاود جرب من بعد شوية.';});}
+  }catch(e){
+    if(first) L.innerHTML='<p class="wait">ما قدرناش نجيبو الأخبار دابا. عاود جرب من بعد شوية.</p>';
+  }
+}
+load(true);
+setInterval(()=>load(false), 5*60*1000);
+</script>
+</body>
+</html>
