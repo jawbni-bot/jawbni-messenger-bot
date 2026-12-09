@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خبر - جاوبني</title>
+<script>try{var t=localStorage.getItem("jawbni-theme");if(t)document.documentElement.setAttribute("data-theme",t);var p=localStorage.getItem("jawbni-pal");if(p)document.documentElement.setAttribute("data-pal",p)}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+body{overflow:auto;min-height:100vh;text-align:start;display:block}
+main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:14px 14px 60px}
+.back{display:inline-block;margin:8px 0 4px;color:var(--txt);text-decoration:underline}
+.mut{color:var(--mut)}
+.hero{border-radius:20px;overflow:hidden;margin:10px 0 14px}
+.hero img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:rgba(128,128,128,.12)}
+h1{font-size:21px;line-height:1.6;margin:6px 0 6px}
+.date{font-size:13px;color:var(--mut);margin:0 0 12px}
+.card{border-radius:20px;padding:16px 18px;margin:0 0 14px}
+.card p{font-size:16px;line-height:2;margin:0 0 12px}
+.src{font-size:13px;color:var(--mut)}
+.wait{font-size:15px;color:var(--mut)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(128,128,128,.35);border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-inline-end:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div></div>
+<main>
+<a class="back" href="/news.html">← رجع للأخبار</a>
+<div id="body"><p class="wait"><span class="spin"></span>كنجيب الخبر وكنكتبو بالدارجة...</p></div>
+</main>
+<script>
+const id=new URLSearchParams(location.search).get('id')||'';
+const W=document.getElementById('body');
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function render(a){
+  const ps=(a.body||'').split(/\n{2,}/).map(x=>x.trim()).filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('');
+  W.innerHTML=
+    (a.image?'<div class="hero"><img src="'+esc(a.image)+'" alt="" referrerpolicy="no-referrer"></div>':'')+
+    '<h1>'+esc(a.title)+'</h1>'+
+    '<p class="date">'+esc((a.published||'').replace('GMT','').replace('+0000','').trim())+'</p>'+
+    '<article class="card glass">'+(ps||'<p class="wait">ما قدرتش نكتب هاد الخبر دابا.</p>')+
+    '<p class="src">المصدر: <b>هسبريس</b></p></article>';
+  document.title=a.title+' - جاوبني';
+}
+async function load(){
+  if(!id){W.innerHTML='<p class="wait">ما لقيتش هاد الخبر.</p>';return;}
+  try{
+    const r=await fetch('/api/news/article?id='+encodeURIComponent(id),{cache:'no-store'});
+    const a=await r.json();
+    if(a.error){W.innerHTML='<p class="wait">'+esc(a.error)+'</p>';return;}
+    if(!a.body){W.innerHTML='<p class="wait"><span class="spin"></span>كنكتب الخبر بالدارجة... هادشي كياخد شي 20 ثانية.</p>';setTimeout(load,6000);return;}
+    render(a);
+  }catch(e){W.innerHTML='<p class="wait">ما قدرتش نجيب هاد الخبر دابا. عاود جرب من بعد شوية.</p>';}
+}
+load();
+</script>
+</body>
+</html>
