@@ -374,3 +374,6 @@ html,body{overflow-x:hidden;max-width:100%}
 :root[data-theme=dark] #sum-status.err{color:#ffb4b8}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #sum-status.err{color:#ffb4b8}}
 .legacy-ios #sum-status.busy>*+*{margin-right:10px}
+
+.m.err .retry{margin-top:8px;padding:8px 16px;border-radius:14px;border:1px solid rgba(255,138,138,.7);background:rgba(255,255,255,.18);color:inherit;font:inherit;font-size:14px;min-height:40px;cursor:pointer}
+.m.err .retry:disabled{opacity:.6}
