@@ -7,7 +7,7 @@ module.exports = {
   groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   groqFallbackModel: process.env.GROQ_FALLBACK_MODEL || 'openai/gpt-oss-20b',
   // لائحة الموديلات بالترتيب (كل موديل عندو حصتو). "google:model" كتعني Gemini.
-  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b',
+  groqModels: process.env.GROQ_MODELS || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b,google:gemini-3.5-flash,google:gemini-3.5-flash-lite',
   geminiKey: process.env.GEMINI_API_KEY || '',
   geminiUrl: process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
   groqVisionModel: process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b',
