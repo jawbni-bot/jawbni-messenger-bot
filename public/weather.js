@@ -160,7 +160,7 @@
     var m = [];
     CITIES.forEach(function (c, i) { if (norm(c[0]).indexOf(q) >= 0 || norm(c[1]).indexOf(q) >= 0) m.push(i); });
     if (!m.length) {
-      ul.hidden = true; nf = true; seq++;
+      ul.hidden = true; ul.innerHTML = ''; nf = true; seq++;
       var h = '<div id="wx-msg"><b>ما لقيناش «' + raw.replace(/[<>&"]/g, '') .slice(0, 30) + '» فاللائحة.</b><br>تأكد من الكتابة، ولا جرب أقرب مدينة كبيرة. هادو شي مدن:<div class="wx-sug">';
       QUICK.forEach(function (i) { h += '<button type="button" data-wxi="' + i + '">' + CITIES[i][0] + '</button>'; });
       $('wx-body').innerHTML = h + '</div></div>';
@@ -176,7 +176,7 @@
     $('wx-back').onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
     $('wx-q').oninput = search;
     $('wx-body').addEventListener('click', function (e) { var b = e.target.closest ? e.target.closest('button[data-wxi]') : null; if (b) pick(+b.getAttribute('data-wxi')); });
-    $('wx-form').onsubmit = function (e) { e.preventDefault(); var f = $('wx-res').querySelector('li[data-i]'); if (f) pick(+f.getAttribute('data-i')); };
+    $('wx-form').onsubmit = function (e) { e.preventDefault(); search(); var f = $('wx-res').hidden ? null : $('wx-res').querySelector('li[data-i]'); if (f) pick(+f.getAttribute('data-i')); };
     $('wx-res').onclick = function (e) { var li = e.target.closest ? e.target.closest('li[data-i]') : null; if (li) pick(+li.getAttribute('data-i')); };
     $('wx-chips').onclick = function (e) { var b = e.target.closest ? e.target.closest('button[data-i]') : null; if (b) pick(+b.getAttribute('data-i')); };
     renderChips();
