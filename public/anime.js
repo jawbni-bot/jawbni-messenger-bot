@@ -122,5 +122,32 @@
   if (back) back.onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
   var rf = $('an-refresh');
   if (rf) rf.onclick = function () { data = null; tries = 0; load(); };
+  // خانة التجربة: إطار محمي (sandbox). الكود ديال المستعمل كيتقرا من الفرع practice
+  // وكيتصيفط ليه بـ postMessage، فما كيتنفذش أبدا فهاد الصفحة.
+  var pg = $('an-play');
+  if (pg) {
+    var pgReady = false, pgCode = null, pgAsked = false;
+    function pgSend() {
+      if (!pgReady || pgCode === null) return;
+      try { pg.contentWindow.postMessage({ jawbniPractice: 'code', code: pgCode }, '*'); } catch (e) {}
+    }
+    function pgLoad() {
+      if (pgAsked) return;
+      pgAsked = true;
+      fetch('/api/anime-custom', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j && typeof j.code === 'string') { pgCode = j.code; pgSend(); } })
+        .catch(function () { pgAsked = false; });
+    }
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (!d || !d.jawbniPractice) return;
+      if (d.jawbniPractice === 'ready') { pgReady = true; if (pgCode === null) pgLoad(); else pgSend(); }
+      else if (d.jawbniPractice === 'height' && d.h) {
+        pg.style.height = Math.max(120, Math.min(440, Math.round(d.h) + 8)) + 'px';
+      }
+    });
+  }
+
   window.jawbniAnime = { show: openTab, load: load };
 })();
