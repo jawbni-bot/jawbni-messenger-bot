@@ -185,4 +185,28 @@ async function publicTitles() {
 const timer = setInterval(() => { refresh(true).catch(() => {}); }, 60 * 60 * 1000);
 if (timer.unref) timer.unref();
 
-module.exports = { refresh, publicNews, ensureSummaries, publicTitles, PLATFORMS, FEED_URL };
+// ===== خانة التجربة: كود المستعمل من الفرع practice (كيتنفذ فإطار محمي فالمتصفح) =====
+const CUSTOM_BRANCH_URL = 'https://raw.githubusercontent.com/jawbni-bot/jawbni-messenger-bot/practice/public/anime-custom.js';
+const CUSTOM_MAIN_URL = 'https://raw.githubusercontent.com/jawbni-bot/jawbni-messenger-bot/main/public/anime-custom.js';
+let customCache = { at: 0, code: '', branch: '' };
+
+async function getCustomCode() {
+  if (customCache.code && Date.now() - customCache.at < 20000) return customCache;
+  for (const u of [CUSTOM_BRANCH_URL, CUSTOM_MAIN_URL]) {
+    try {
+      const r = await fetch(u + '?cb=' + Date.now(), {
+        cache: 'no-store',
+        headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) continue;
+      const code = await r.text();
+      if (!code || code.length > 200000) continue;
+      customCache = { at: Date.now(), code, branch: u === CUSTOM_BRANCH_URL ? 'practice' : 'main' };
+      return customCache;
+    } catch (e) { /* جرب اللي من بعدو */ }
+  }
+  return customCache;
+}
+
+module.exports = { refresh, publicNews, ensureSummaries, publicTitles, PLATFORMS, FEED_URL, getCustomCode };
