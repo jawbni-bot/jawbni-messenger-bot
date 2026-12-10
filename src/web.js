@@ -200,8 +200,10 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
+    // المفتاح كيوصل غير فالهيدر x-stats-key، ماشي فالـ URL، باش ما يتسجلش فالتاريخ ولا فاللوغات
+    if (limited(ip, 'stats', 30, 3600000)) return json(res, 429, { error: 'بطئ شوية' });
     const key = process.env.STATS_KEY || '';
-    const given = String(req.headers['x-stats-key'] || url.searchParams.get('k') || '');
+    const given = String(req.headers['x-stats-key'] || '');
     const ok = key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
     if (!ok) return json(res, 404, { error: 'not found' });
     const s = await getStats();
@@ -531,13 +533,6 @@ async function handleApi(req, res, url) {
 
 function serveStatic(req, res, url) {
   let p = url.pathname === '/' ? '/index.html' : url.pathname;
-  if (p === '/stats.html') {
-    // صفحة الإحصائيات كتبان غير للأدمن: خاصها STATS_KEY فـ ?k=
-    const sk = process.env.STATS_KEY || '';
-    const gk = String(url.searchParams.get('k') || '');
-    const okk = sk.length >= 16 && gk.length === sk.length && crypto.timingSafeEqual(Buffer.from(gk), Buffer.from(sk));
-    if (!okk) return false;
-  }
   const icon = ICONS[p.slice(1)];
   if (icon) {
     res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
