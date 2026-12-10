@@ -22,8 +22,7 @@
 <link rel="stylesheet" href="/style.css?v=73">
 <link rel="stylesheet" href="/weather.css?v=67">
 <link rel="stylesheet" href="/movies.css?v=1">
-<link rel="stylesheet" href="/football.css?v=5">
-<link rel="stylesheet" href="/anime.css?v=1">
+<link rel="stylesheet" href="/football.css?v=1">
 <link rel="stylesheet" href="/manga.css?v=1">
 </head>
 <body>
@@ -110,10 +109,18 @@
 
   <section id="an-view" class="view" hidden>
     <div class="mv-fab"><button type="button" id="an-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-    <button type="button" id="an-refresh" class="primary fb-refresh">تحديث</button>
-    <p class="small" id="an-upd" style="text-align:center;opacity:.7"></p>
+    <div class="mv-search"><form id="an-form" class="glass" autocomplete="off"><input id="an-q" type="search" placeholder="قلب على أنمي..." aria-label="قلب على أنمي" enterkeyhint="search"></form></div>
+    <div id="an-detail" hidden></div>
     <div id="an-body"></div>
-    <div id="an-custom"></div>
+    <p class="small" style="text-align:center">الأنمي من Kitsu · المقطع الدعائي الرسمي داخل جاوبني، والمشاهدة الكاملة فـ Crunchyroll و Netflix.</p>
+  </section>
+
+  <section id="al-view" class="view" hidden>
+    <div class="mv-fab"><button type="button" id="al-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="mv-search"><form id="al-form" class="glass" autocomplete="off"><input id="al-q" type="search" placeholder="قلب على أنمي (AniList)..." aria-label="قلب على أنمي" enterkeyhint="search"></form></div>
+    <div id="al-detail" hidden></div>
+    <div id="al-body"></div>
+    <p class="small" style="text-align:center">أنمي ليست من AniList · معلومات وتقييم وتريلر رسمي، والمشاهدة الكاملة فـ Crunchyroll و Netflix.</p>
   </section>
   <section id="fb-view" class="view" hidden>
     <div class="mv-fab"><button type="button" id="fb-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -136,8 +143,8 @@
     <button id="tab-mv" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>أفلام</button>
     <button id="tab-mg" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>مانغا</button>
     <button id="tab-an" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>أنمي</button>
+    <button id="tab-al" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>أنمي ليست</button>
     <button id="tab-fb" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7l3 2.2-1.2 3.8h-3.6L9 9.2z"/><path d="M12 2v5M20.6 9.5l-5.6-.3M18.5 18.5l-3.3-4.5M5.5 18.5l3.3-4.5M3.4 9.5l5.6-.3"/></svg>كرة القدم</button>
-    <button id="tab-news" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>أخبار</button>
     <button id="tab-pdf" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 14h6v6h-6zM14 4h6v6M4 14h6v6"/></svg>PDF</button>
   </nav>
 
@@ -159,9 +166,9 @@
 <script src="/weather.js?v=71"></script>
 <script src="/movies.js?v=1"></script>
 <script src="/manga.js?v=1"></script>
-<script src="/anime.js?v=2"></script>
-<script src="/anime-custom.js?v=1"></script>
-<script src="/football.js?v=5"></script>
+<script src="/anime.js?v=1"></script>
+<script src="/anilist.js?v=1"></script>
+<script src="/football.js?v=1"></script>
 <script src="/app.js?v=73"></script>
 </body>
 </html>
