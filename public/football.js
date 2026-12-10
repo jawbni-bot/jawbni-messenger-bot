@@ -77,8 +77,9 @@
   function extrasHtml(e) {
     if (!e) return '';
     var items = [];
-    if (e.attack) items.push('<div class="fb-stat"><span class="fb-stat-k">أقوى هجوم</span><span class="fb-stat-v">' + esc(e.attack.ar) + '</span><span class="fb-stat-n">' + e.attack.value + ' هدف</span></div>');
-    if (e.defence) items.push('<div class="fb-stat"><span class="fb-stat-k">أقوى دفاع</span><span class="fb-stat-v">' + esc(e.defence.ar) + '</span><span class="fb-stat-n">' + e.defence.value + ' هدف عليه</span></div>');
+    var gw = function (n) { return n + ((n >= 3 && n <= 10) ? ' أهداف' : ' هدف'); };
+    if (e.attack) items.push('<div class="fb-stat"><span class="fb-stat-k">أقوى هجوم</span><span class="fb-stat-v">' + esc(e.attack.ar) + '</span><span class="fb-stat-n">' + gw(e.attack.value) + '</span></div>');
+    if (e.defence) items.push('<div class="fb-stat"><span class="fb-stat-k">أقوى دفاع</span><span class="fb-stat-v">' + esc(e.defence.ar) + '</span><span class="fb-stat-n">' + gw(e.defence.value) + ' عليه</span></div>');
     if (e.star) items.push('<div class="fb-stat"><span class="fb-stat-k">نجم الجولة <span class="fb-stat-tag">محسوب</span></span><span class="fb-stat-v">' + esc(e.star.ar) + '</span><span class="fb-stat-n">فاز ' + e.star.gf + '-' + e.star.ga + ' على ' + esc(e.star.opp) + '</span></div>');
     var html = '';
     if (items.length) html += '<h3 class="fb-sec">أرقام البطولة</h3><div class="fb-stats">' + items.join('') + '</div>';
