@@ -155,6 +155,7 @@
     }
     html += '<div class="fb-sum"><h3 class="fb-sec">قراية الماتش</h3><p class="fb-sum-text">' + (d.read ? esc(d.read) : 'كنكتب القراية بالدارجة...') + '</p></div>';
     html += '<p class="fb-credit" dir="ltr">Data: TheSportsDB</p>';
+    html += '<div class="fb-spacer" aria-hidden="true"></div>';
     $('fb-body').innerHTML = html;
     var b = $('fb-mback'); if (b) b.onclick = function () { openMatch = null; if (lastData) renderBotola(lastData); else load(); };
   }
@@ -232,7 +233,7 @@
         var ev = Array.isArray(d.events) ? d.events : [];
         var head = '<div class="fb-hero"><div class="fb-hero-row"><span class="fb-round">' + esc(dayLabel()) + '</span></div><h2 class="fb-hero-title">' + esc(d.name || '') + '</h2></div>';
         if (!ev.length) { $('fb-body').innerHTML = head + '<div class="fb-empty">ما كاين حتى مباراة فهاد الدوري ' + esc(dayLabel()) + '.</div><p class="fb-credit" dir="ltr">Data: ESPN</p>'; return; }
-        $('fb-body').innerHTML = head + ev.map(espnCard).join('') + '<p class="fb-credit" dir="ltr">Data: ESPN</p>';
+        $('fb-body').innerHTML = head + ev.map(espnCard).join('') + '<p class="fb-credit" dir="ltr">Data: ESPN</p><div class="fb-spacer" aria-hidden="true"></div>';
         var hasLive = ev.some(function (m) { return m.live; });
         if (timer) { clearInterval(timer); timer = null; }
         if (hasLive) timer = setInterval(function () { if (!$('fb-view').hidden) loadEspn(); }, 60000);
