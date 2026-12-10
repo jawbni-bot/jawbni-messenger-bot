@@ -17,6 +17,13 @@
     $('al-body').innerHTML = '<div class="mv-grid">' + list.map(card).join('') + '</div>';
   }
   function load(q) {
+    // التبويب فارغ عمداً — ما كيرجعش البيانات دابا، باش عبدالله يزيد الكود ديالو هنا.
+    // باش ترجع البيانات من AniList: بدل هاد السطر بـ loadFromApi(q) وعاود دفع.
+    var my = ++seq;
+    $('al-body').innerHTML = '<div id="mv-msg">هاد التبويب فارغ دابا — تقدر تزيد فيه الكود ديالك.</div>';
+    loaded = Date.now();
+  }
+  function loadFromApi(q) {
     var my = ++seq;
     var url = q ? '/api/anilist?q=' + encodeURIComponent(q) : '/api/anilist';
     $('al-body').innerHTML = '<div id="mv-msg">كنجيب الأنمي...</div>';
