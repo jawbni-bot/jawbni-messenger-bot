@@ -311,12 +311,19 @@ async function handleApi(req, res, url) {
     catch (e) { res.writeHead(502); res.end(); return; }
   }
   if (req.method === 'GET' && url.pathname === '/api/anime') {
-    if (limited(ip, 'an', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    if (limited(ip, 'an', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
-      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
-      const anime = await require('./anime').getAnime(q ? 'search' : 'top', q);
-      res.setHeader('cache-control', 'public, max-age=300');
-      return json(res, 200, { anime });
+      const an = require('./anime');
+      await an.refresh(false);
+      const titles = await an.publicTitles();
+      res.setHeader('cache-control', 'no-store');
+      return json(res, 200, {
+        updated: new Date().toISOString(),
+        news: an.publicNews(8),
+        titles,
+        platforms: an.PLATFORMS,
+        sources: ['Anime News Network', 'Kitsu'],
+      });
     } catch (e) {
       console.error('anime error:', e.message);
       return json(res, 502, { error: 'الأنمي ما جاش دابا، عاود جرب من بعد.' });
