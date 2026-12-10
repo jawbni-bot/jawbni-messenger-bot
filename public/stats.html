@@ -44,6 +44,7 @@ ul{margin:0;padding-inline-start:20px}
 </section>
 
 <div id="data" hidden>
+<p class="mut" id="stamp" style="margin:0 2px 6px"></p>
 <section class="card glass"><h2>مجموع الأجهزة</h2><p id="total" style="font-size:40px;font-weight:700;margin:0">…</p></section>
 <section class="card glass"><h2>نشيطين اليوم</h2><p id="today" style="font-size:40px;font-weight:700;margin:0">…</p></section>
 <section class="card glass"><h2>آخر 7 أيام</h2><ul id="days"></ul></section>
@@ -61,6 +62,14 @@ ul{margin:0;padding-inline-start:20px}
     $('today').textContent = n(s.today);
     $('days').innerHTML = (s.days||[]).map(function(d){ return '<li><span dir="ltr">'+d.day+'</span>: '+n(d.active)+'</li>'; }).join('');
     $('note').textContent = 'كيحسب من نهار '+s.since+'. الجهاز لي بدل المتصفح ولا مسح البيانات كيتحسب جهاز جديد.';
+    var st = [];
+    if (s.updated) {
+      try { st.push('آخر تحديث: ' + new Date(s.updated).toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' })); }
+      catch (e) { st.push('آخر تحديث: ' + String(s.updated).slice(11, 16)); }
+    }
+    if (s.stale) st.push('العدّاد الخارجي ما جاوبش دابا، هادي آخر أرقام معروفة.');
+    if (s.local) st.push('شي أرقام محسوبين هنا من بعد آخر تشغيل.');
+    $('stamp').textContent = st.join(' ');
     var v = s.visitors || {};
     $('vnote').textContent = (v.count||0)+' زيارة، '+(v.unique_ips||0)+' IP مختلف. كيتحيدو من بعد '+(v.retention_hours||24)+' ساعة.';
     $('visitors').innerHTML = (v.items||[]).map(function(x){
