@@ -51,46 +51,21 @@ function dropFile(id) {
 const CNT = 'https://abacus.jasoncameron.dev';
 const NS = 'jawbni-u7k3q9x2';
 const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(d);
-// العدّاد الخارجي بطيء بزاف بعض المرات: كنعطيوه 12 ثانية، وكنحتفظو بآخر قيمة ناجحة
-const CNT_TIMEOUT = 12000;
-const lastGood = new Map(); // key -> { v, t }
-let staleUsed = 0;
-let lastFetchOk = 0;
 async function cget(key) {
   try {
-    const r = await fetch(`${CNT}/get/${NS}/${key}`, { signal: AbortSignal.timeout(CNT_TIMEOUT) });
-    if (r.status === 404) { lastGood.set(key, { v: 0, t: Date.now() }); lastFetchOk = Date.now(); return 0; }
-    if (!r.ok) throw new Error('bad status ' + r.status);
-    const v = (await r.json()).value;
-    if (typeof v === 'number') { lastGood.set(key, { v, t: Date.now() }); lastFetchOk = Date.now(); }
-    return typeof v === 'number' ? v : null;
-  } catch {
-    const lg = lastGood.get(key);
-    if (lg) { staleUsed++; return lg.v; }
-    return null;
-  }
+    const r = await fetch(`${CNT}/get/${NS}/${key}`, { signal: AbortSignal.timeout(6000) });
+    if (r.status === 404) return 0;
+    if (!r.ok) return null;
+    return (await r.json()).value;
+  } catch { return null; }
 }
 async function chit(key) {
   try { const r = await fetch(`${CNT}/hit/${NS}/${key}`, { signal: AbortSignal.timeout(6000) }); return r.ok; } catch { return false; }
 }
 // عدّاد نقي: كنتجاهلو المتصفحات الآلية (تجارب التطوير)
 const isBot = (req) => /headless|puppeteer|playwright|selenium|phantom|lighthouse|bot\b|spider|crawl|curl|python|node-fetch|undici/i.test(String(req.headers['user-agent'] || ''));
-// عدّاد محلي (فالذاكرة): كيخدم كاحتياطي إلا ما جاوبش العدّاد الخارجي
-const localDev = new Set();
-const localDay = new Map(); // day -> Set(ids)
-function localHit(id, day) {
-  try {
-    localDev.add(id);
-    if (localDev.size > 5000) localDev.clear();
-    let set = localDay.get(day);
-    if (!set) { set = new Set(); localDay.set(day, set); }
-    set.add(id);
-    if (localDay.size > 40) { const ks = [...localDay.keys()].sort(); while (localDay.size > 30) localDay.delete(ks.shift()); }
-  } catch {}
-}
 async function recordPing(id, clean) {
   const day = dayKey();
-  localHit(id, day);
   let isNew = false;
   if ((await cget(`dev-${id}`)) === 0) { if (await chit(`dev-${id}`)) { await chit('total'); isNew = true; } }
   if ((await cget(`a-${day}-${id}`)) === 0) { if (await chit(`a-${day}-${id}`)) await chit(`day-${day}`); }
@@ -101,99 +76,17 @@ async function recordPing(id, clean) {
   return isNew;
 }
 function countMsg() { const day = dayKey(); chit(`mday-${day}`); chit('mtotal'); }
-
-// زوار: آخر 500 زيارة، كيتحيدو تلقائيا من بعد 24 ساعة. غير الأدمن (STATS_KEY) كيشوفهم.
-const VISIT_TTL_MS = 24 * 3600 * 1000;
-const VISIT_MAX = 500;
-const visits = [];
-const geoCache = new Map();
-function pruneVisits() {
-  const cut = Date.now() - VISIT_TTL_MS;
-  while (visits.length && visits[0].t < cut) visits.shift();
-  if (visits.length > VISIT_MAX) visits.splice(0, visits.length - VISIT_MAX);
-}
-const regionNames = (() => { try { return new Intl.DisplayNames(['ar'], { type: 'region' }); } catch { return null; } })();
-function countryName(code) { try { return (regionNames && code && regionNames.of(code)) || code || ''; } catch { return code || ''; } }
-async function geoOf(ip) {
-  if (!ip || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|::1|fc|fd)/i.test(ip)) return null;
-  const c = geoCache.get(ip);
-  if (c && Date.now() - c.t < (c.v ? 86400000 : 600000)) return c.v;
-  let v = null;
-  // 1) كود البلد من api.country.is (خفيف وسريع)
-  try {
-    const r = await fetch('https://api.country.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(5000) });
-    if (r.ok) {
-      const j = await r.json();
-      if (j && j.country) v = { country: countryName(j.country), cc: j.country, city: '' };
-    }
-  } catch {}
-  // 2) المدينة (اختياري) من ipwho.is
-  if (v) {
-    try {
-      const r2 = await fetch('https://ipwho.is/' + encodeURIComponent(ip), { signal: AbortSignal.timeout(4000) });
-      if (r2.ok) { const j2 = await r2.json(); if (j2 && j2.success !== false && j2.city) v.city = j2.city; }
-    } catch {}
-  } else {
-    // 3) بديل
-    try {
-      const r3 = await fetch('http://ip-api.com/json/' + encodeURIComponent(ip) + '?fields=status,country,city', { signal: AbortSignal.timeout(5000) });
-      if (r3.ok) { const j3 = await r3.json(); if (j3 && j3.status === 'success' && j3.country) v = { country: j3.country, cc: '', city: j3.city || '' }; }
-    } catch {}
-  }
-  geoCache.set(ip, { t: Date.now(), v });
-  if (geoCache.size > 1000) geoCache.clear();
-  if (v) for (const e of visits) if (e.ip === ip && !e.country) { e.country = v.country; e.city = v.city; }
-  return v;
-}
-function recordVisit(ip, ua) {
-  if (!ip || ip === 'x') return;
-  const e = { t: Date.now(), ip, ua: String(ua || '').slice(0, 120), country: '', city: '' };
-  visits.push(e); pruneVisits();
-  geoOf(ip).then((g) => { if (g) { e.country = g.country; e.city = g.city; } }).catch(() => {});
-}
-function visitorsView() {
-  pruneVisits();
-  return {
-    retention_hours: 24,
-    note: 'غير الأدمن كيشوف هادشي. كيتحيد من بعد 24 ساعة.',
-    count: visits.length,
-    unique_ips: new Set(visits.map((v) => v.ip)).size,
-    items: visits.slice(-100).reverse().map((v) => ({
-      time: new Date(v.t).toISOString(),
-      ip: v.ip,
-      country: v.country || '؟',
-      city: v.city || '',
-      device: /mobile|android|iphone|ipad/i.test(v.ua) ? 'phone' : 'desktop',
-    })),
-  };
-}
-
 let statsCache = null;
 async function getStats() {
   if (statsCache && Date.now() - statsCache.t < 60000) return statsCache.v;
   const days = [];
   for (let i = 0; i < 7; i++) days.push(dayKey(new Date(Date.now() - i * 86400000)));
-  staleUsed = 0;
   const [total, ctotal, mtotal, ...vals] = await Promise.all([cget('total'), cget('ctotal'), cget('mtotal'), ...days.map((d) => cget(`day-${d}`)), ...days.map((d) => cget(`cday-${d}`)), ...days.map((d) => cget(`mday-${d}`))]);
-  // احتياطي محلي: إلا رجع null كنعوضو بالقيم لي حسبنا هنا من بعد آخر تشغيل
-  let localUsed = false;
-  const pick = (up, loc) => {
-    if (up !== null && up !== undefined) return up;
-    localUsed = true;
-    return loc;
-  };
-  const today = pick(vals[0], (localDay.get(days[0]) || new Set()).size);
-  const tot = pick(total, localDev.size);
   const v = {
-    total: tot, today,
-    days: days.map((d, i) => ({ day: d, active: pick(vals[i], (localDay.get(d) || new Set()).size) })),
-    since: '2026-12-08',
-    updated: lastFetchOk ? new Date(lastFetchOk).toISOString() : null,
-    stale: staleUsed > 0,
-    local: localUsed,
+    total, today: vals[0], days: days.map((d, i) => ({ day: d, active: vals[i] })), since: '2026-12-08',
     clean: { note: 'من v63: بلا تجارب آلية', total: ctotal, days: days.map((d, i) => ({ day: d, devices: vals[7 + i], questions: vals[14 + i] })), questions_total: mtotal },
   };
-  if (tot !== null) statsCache = { t: Date.now(), v };
+  if (total !== null) statsCache = { t: Date.now(), v };
   return v;
 }
 
@@ -236,44 +129,16 @@ async function handleApi(req, res, url) {
     let id = ''; try { id = String(JSON.parse(b).id || ''); } catch {}
     if (!/^[a-z0-9]{10,32}$/.test(id)) return json(res, 400, { ok: false });
     recordPing(id, !isBot(req)).catch(() => {});
-    if (!isBot(req)) recordVisit(ip, req.headers['user-agent']);
     return json(res, 200, { ok: true });
   }
   if (req.method === 'GET' && url.pathname === '/api/stats') {
-    // المفتاح كيوصل غير فالهيدر x-stats-key، ماشي فالـ URL، باش ما يتسجلش فالتاريخ ولا فاللوغات
-    if (limited(ip, 'stats', 30, 3600000)) return json(res, 429, { error: 'بطئ شوية' });
     const key = process.env.STATS_KEY || '';
-    const given = String(req.headers['x-stats-key'] || '');
+    const given = String(req.headers['x-stats-key'] || url.searchParams.get('k') || '');
     const ok = key.length >= 16 && given.length === key.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(key));
     if (!ok) return json(res, 404, { error: 'not found' });
     const s = await getStats();
-    s.visitors = visitorsView();
     res.setHeader('cache-control', 'no-store');
     return json(res, 200, s);
-  }
-  if (req.method === 'GET' && url.pathname === '/api/news') {
-    if (limited(ip, 'news', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const news = require('./news');
-      await news.refresh(false);
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, { updated: new Date().toISOString(), source: 'هسبريس', items: news.publicItems(12) });
-    } catch (e) {
-      console.error('news error:', e.message);
-      return json(res, 502, { error: 'الأخبار ما جاوش دابا، عاود جرب من بعد.' });
-    }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/news/article') {
-    if (limited(ip, 'nart', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const a = await require('./news').getArticle(String(url.searchParams.get('id') || ''));
-      if (!a) return json(res, 404, { error: 'ما لقيتش هاد الخبر.' });
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, a);
-    } catch (e) {
-      console.error('news article error:', e.message);
-      return json(res, 502, { error: 'ما قدرتش نجيب هاد الخبر دابا.' });
-    }
   }
   if (req.method === 'GET' && url.pathname === '/api/movies') {
     if (limited(ip, 'mv', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
@@ -311,25 +176,30 @@ async function handleApi(req, res, url) {
     catch (e) { res.writeHead(502); res.end(); return; }
   }
   if (req.method === 'GET' && url.pathname === '/api/anime') {
-    if (limited(ip, 'an', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    if (limited(ip, 'an', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
-      const an = require('./anime');
-      await an.refresh(false);
-      const titles = await an.publicTitles();
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, {
-        updated: new Date().toISOString(),
-        news: an.publicNews(8),
-        titles,
-        platforms: an.PLATFORMS,
-        sources: ['Anime News Network', 'Kitsu'],
-      });
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      const anime = await require('./anime').getAnime(q ? 'search' : 'top', q);
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, { anime });
     } catch (e) {
       console.error('anime error:', e.message);
       return json(res, 502, { error: 'الأنمي ما جاش دابا، عاود جرب من بعد.' });
     }
   }
-    if (req.method === 'GET' && url.pathname === '/api/football') {
+  if (req.method === 'GET' && url.pathname === '/api/anilist') {
+    if (limited(ip, 'al', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80);
+      const anime = await require('./anilist').getAnilist(q ? 'search' : 'top', q);
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, { anime });
+    } catch (e) {
+      console.error('anilist error:', e.message);
+      return json(res, 502, { error: 'الأنمي ما جاش دابا، عاود جرب من بعد.' });
+    }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/football') {
     if (limited(ip, 'fb', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
       const league = String(url.searchParams.get('league') || 'eng.1').slice(0, 30);
@@ -340,40 +210,6 @@ async function handleApi(req, res, url) {
     } catch (e) {
       console.error('football error:', e.message);
       return json(res, 502, { error: 'المباريات ما جاوش دابا، عاود جرب من بعد.' });
-    }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/football/botola') {
-    if (limited(ip, 'fb', 60)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const d = await require('./football').getBotola();
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, d);
-    } catch (e) {
-      console.error('botola error:', e.message);
-      return json(res, 502, { error: 'البطولة المغربية ما جاتش دابا، عاود جرب من بعد.' });
-    }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/football/botola/match') {
-    if (limited(ip, 'fbm', 60)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const d = await require('./football').getBotolaMatch(String(url.searchParams.get('id') || ''));
-      if (d && d.error === 'notfound') return json(res, 404, { error: 'ما لقيتش هاد الماتش.' });
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, d);
-    } catch (e) {
-      console.error('botola match error:', e.message);
-      return json(res, 502, { error: 'تفاصيل الماتش ما جاوش دابا.' });
-    }
-  }
-  if (req.method === 'GET' && url.pathname === '/api/football/botola/summary') {
-    if (limited(ip, 'fbs', 30)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
-    try {
-      const s = await require('./football').getBotolaSummary();
-      res.setHeader('cache-control', 'no-store');
-      return json(res, 200, s);
-    } catch (e) {
-      console.error('botola summary error:', e.message);
-      return json(res, 502, { error: 'الملخص ما جاش دابا.' });
     }
   }
   if (req.method === 'GET' && url.pathname === '/api/manga') {
@@ -439,16 +275,6 @@ async function handleApi(req, res, url) {
       const admin = body.mode === 'admin';
       const images = (Array.isArray(body.images) ? body.images : []).filter((u) => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length < 2200000).slice(0, 3);
       if (images.length && limited(ip, 'vision', 8)) return json(res, 429, { error: 'بزاف د الصور، عاود بعد دقيقة.' });
-      if (!admin && !images.length) {
-        const lastUser = Array.isArray(body.messages) ? [...body.messages].reverse().find((m) => m && m.role === 'user' && typeof m.content === 'string') : null;
-        if (lastUser && require('./news').isNewsRequest(lastUser.content)) {
-          try {
-            const nr = await require('./news').newsAnswer(lastUser.content);
-            if (!isBot(req)) countMsg();
-            return json(res, 200, { reply: nr, memory_add: [] });
-          } catch (e) { console.error('news chat:', e.message); }
-        }
-      }
       let wxExtra = '';
       if (!admin && !images.length) { try { wxExtra = await require('./wxchat').weatherContext(body.messages, body.wx); } catch (e) { console.error('wxchat:', e.message); } }
       const reply = await chatGroq(body.messages, fetch, memory, admin ? 'admin' : '', images, wxExtra);
@@ -580,6 +406,7 @@ async function handleApi(req, res, url) {
 
 function serveStatic(req, res, url) {
   let p = url.pathname === '/' ? '/index.html' : url.pathname;
+  if (p === '/stats.html') return false;
   const icon = ICONS[p.slice(1)];
   if (icon) {
     res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' });
