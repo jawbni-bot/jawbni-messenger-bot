@@ -78,3 +78,6 @@
 .fb-h2h-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;font-size:13px;border-bottom:1px solid rgba(127,127,127,.14)}
 .fb-h2h-row:last-child{border-bottom:0}
 .fb-h2h-sc{font-weight:800}
+/* باش زر الإرسال العائم ما يغطيش سطر المصدر فالأسفل */
+#fb-view{padding-bottom:104px}
+#fb-view .fb-credit{margin-bottom:8px}
