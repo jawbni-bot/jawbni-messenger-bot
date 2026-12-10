@@ -345,10 +345,11 @@ async function getBotolaMatch(id) {
   const h2h = botola.all.filter((x) => x.played && x.id !== m.id && ((normName(x.home) === normName(m.home) && normName(x.away) === normName(m.away)) || (normName(x.home) === normName(m.away) && normName(x.away) === normName(m.home))));
   // القراية كتتكتب من الأرقام بوحدها (بلا موديل) باش ما يكون حتى تخمين
   const tally = (f) => { let w = 0, d = 0, l = 0; for (const x of f) { if (x.r === 'W') w++; else if (x.r === 'D') d++; else l++; } return 'فاز ' + w + '، تعادل ' + d + '، خسر ' + l; };
+  const gAr = (n) => n + ((n >= 3 && n <= 10) ? ' أهداف' : ' هدف');
   const parts = [];
   if (home && away) parts.push(m.homeAr + ' (المركز ' + home.rank + '، ' + home.pts + ' نقطة) ضد ' + m.awayAr + ' (المركز ' + away.rank + '، ' + away.pts + ' نقطة).');
-  if (home) parts.push(m.homeAr + ': له ' + home.gf + ' هدف وعليه ' + home.ga + '، فآخر ' + hf.length + ' ماتشات ' + tally(hf) + '.');
-  if (away) parts.push(m.awayAr + ': له ' + away.gf + ' هدف وعليه ' + away.ga + '، فآخر ' + af.length + ' ماتشات ' + tally(af) + '.');
+  if (home) parts.push(m.homeAr + ': له ' + gAr(home.gf) + ' وعليه ' + gAr(home.ga) + '، فآخر ' + hf.length + ' ماتشات ' + tally(hf) + '.');
+  if (away) parts.push(m.awayAr + ': له ' + gAr(away.gf) + ' وعليه ' + gAr(away.ga) + '، فآخر ' + af.length + ' ماتشات ' + tally(af) + '.');
   if (m.played) parts.push('النتيجة: ' + m.homeAr + ' ' + m.hs + ' - ' + m.as + ' ' + m.awayAr + '.');
   if (h2h.length) { const x = h2h[h2h.length - 1]; parts.push('آخر مواجهة بيناتهم هاد الموسم: ' + x.homeAr + ' ' + x.hs + ' - ' + x.as + ' ' + x.awayAr + '.'); }
   else if (!m.played) parts.push('أول مواجهة بيناتهم هاد الموسم.');
