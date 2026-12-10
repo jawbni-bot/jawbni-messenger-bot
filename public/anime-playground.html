@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خانة التجربة</title>
+<style>
+  html,body{margin:0;padding:0;background:transparent}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.75;color:inherit;padding:12px 14px}
+  #out{min-height:26px;word-wrap:break-word}
+  .pg-hint{opacity:.65;font-size:13px;margin:0}
+  .pg-err{color:#c62828;font-size:13px;margin:0;white-space:pre-wrap;word-wrap:break-word}
+</style>
+</head>
+<body>
+<div id="out"><p class="pg-hint">كنجيبو الكود ديالك…</p></div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var ran = false;
+  function height() {
+    try { parent.postMessage({ jawbniPractice: 'height', h: document.documentElement.scrollHeight }, '*'); } catch (e) {}
+  }
+  function run(code) {
+    out.innerHTML = '';
+    try {
+      var f = new Function('out', '"use strict";\n' + code);
+      f(out);
+    } catch (e) {
+      var msg = String((e && e.message) || e).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      out.innerHTML = '<p class="pg-err">وقع خطأ فالكود ديالك: ' + msg + '</p>';
+    }
+    height();
+  }
+  window.addEventListener('message', function (ev) {
+    var d = ev.data || {};
+    if (d && d.jawbniPractice === 'code') { ran = true; run(String(d.code || '')); }
+  });
+  try { parent.postMessage({ jawbniPractice: 'ready' }, '*'); } catch (e) {}
+  setTimeout(function () {
+    if (!ran) { out.innerHTML = '<p class="pg-hint">ما وصلش الكود ديالك. عاود حمل الصفحة.</p>'; }
+    height();
+  }, 7000);
+})();
+</script>
+</body>
+</html>
