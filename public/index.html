@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/weather.css?v=67">
 <link rel="stylesheet" href="/movies.css?v=1">
 <link rel="stylesheet" href="/football.css?v=5">
+<link rel="stylesheet" href="/anime.css?v=1">
 <link rel="stylesheet" href="/manga.css?v=1">
 </head>
 <body>
@@ -109,10 +110,10 @@
 
   <section id="an-view" class="view" hidden>
     <div class="mv-fab"><button type="button" id="an-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-    <div class="mv-search"><form id="an-form" class="glass" autocomplete="off"><input id="an-q" type="search" placeholder="قلب على أنمي..." aria-label="قلب على أنمي" enterkeyhint="search"></form></div>
-    <div id="an-detail" hidden></div>
+    <button type="button" id="an-refresh" class="primary fb-refresh">تحديث</button>
+    <p class="small" id="an-upd" style="text-align:center;opacity:.7"></p>
     <div id="an-body"></div>
-    <p class="small" style="text-align:center">الأنمي من Kitsu · المقطع الدعائي الرسمي داخل جاوبني، والمشاهدة الكاملة فـ Crunchyroll و Netflix.</p>
+    <div id="an-custom"></div>
   </section>
   <section id="fb-view" class="view" hidden>
     <div class="mv-fab"><button type="button" id="fb-back" class="mv-back" aria-label="رجوع للمحادثة" title="رجوع للمحادثة"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -158,7 +159,8 @@
 <script src="/weather.js?v=71"></script>
 <script src="/movies.js?v=1"></script>
 <script src="/manga.js?v=1"></script>
-<script src="/anime.js?v=1"></script>
+<script src="/anime.js?v=2"></script>
+<script src="/anime-custom.js?v=1"></script>
 <script src="/football.js?v=5"></script>
 <script src="/app.js?v=73"></script>
 </body>
