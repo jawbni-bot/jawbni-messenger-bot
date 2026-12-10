@@ -1,60 +1,126 @@
-// تبويب الأنمي: الرائجة + البحث، والبيانات من /api/anime (Kitsu)
+// تبويب الأنمي: أخبار من Anime News Network (ملخصة بالدارجة)، تريلرات رسمية، ومنصات قانونية فالمغرب.
+// ما كاين حتى ستريم هنا: كل حلقة كتتشاف من المنصة الرسمية.
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var loaded = 0, seq = 0, inited = false, curList = [];
-  function esc(s) { return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-  function card(m, i) {
-    var meta = [m.year, m.rating, m.episodes].filter(Boolean).join(' · ');
-    return '<article class="mv-card" data-i="' + i + '" tabindex="0" role="button" aria-label="' + esc(m.title) + '">' +
-      (m.poster ? '<img src="' + esc(m.poster) + '" alt="" loading="lazy">' : '<div class="mv-noposter">🎌</div>') +
-      '<div class="mv-t">' + esc(m.title) + '</div>' +
-      '<div class="mv-m">' + esc(meta) + '</div></article>';
-  }
-  function render(list, emptyMsg) {
-    if (!list.length) { $('an-body').innerHTML = '<div id="mv-msg">' + (emptyMsg || 'ما لقينا حتى أنمي.') + '</div>'; return; }
-    $('an-body').innerHTML = '<div class="mv-grid">' + list.map(card).join('') + '</div>';
-  }
-  function load(q) {
-    var my = ++seq;
-    var url = q ? '/api/anime?q=' + encodeURIComponent(q) : '/api/anime';
-    $('an-body').innerHTML = '<div id="mv-msg">كنجيب الأنمي...</div>';
-    fetch(url).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'err'); return j; }); })
-      .then(function (d) {
-        if (my !== seq) return;
-        curList = Array.isArray(d.anime) ? d.anime : [];
-        render(curList, q ? 'ما لقينا حتى أنمي بهاد الاسم. جرب اسم آخر بالإنجليزية.' : 'ما قدرناش نجيبو الأنمي دابا.');
-        loaded = Date.now();
-      })
-      .catch(function () {
-        if (my !== seq) return;
-        $('an-body').innerHTML = '<div id="mv-msg">ما قدرناش نجيبو الأنمي. تأكد من الإنترنت وعاود.<br><br><button type="button" class="primary" id="an-retry">عاود</button></div>';
-        var b = $('an-retry'); if (b) b.onclick = function () { load($('an-q').value.trim()); };
-      });
-  }
-  function openDetail(i) {
-    var m = curList[i]; if (!m) return;
-    var meta = [m.year, m.rating, m.episodes, m.genre, m.status].filter(Boolean).join(' · ');
-    var watch = 'https://www.crunchyroll.com/search?q=' + encodeURIComponent(m.title);
-    var nf = 'https://www.netflix.com/search?q=' + encodeURIComponent(m.title);
-    $('an-detail').innerHTML = '<div class="mv-detail glass"><button type="button" id="an-x" class="icon-btn" aria-label="إغلاق">✕</button>' +
-      (m.poster ? '<img src="' + esc(m.poster) + '" alt="">' : '') +
-      '<h3>' + esc(m.title) + '</h3><p class="mv-m">' + esc(meta) + '</p>' +
-      (m.desc ? '<p class="mv-d">' + esc(m.desc) + '</p>' : '') +
-      (m.trailer ? '<div class="mv-player"><iframe src="https://www.youtube.com/embed/' + esc(m.trailer) + '" width="100%" height="360" frameborder="0" allowfullscreen allow="fullscreen"></iframe></div><p class="small">المقطع الدعائي الرسمي</p>' : '') +
-      '<a class="primary mv-link" href="' + watch + '" target="_blank" rel="noopener">شوف فـ Crunchyroll</a> ' +
-      '<a class="primary mv-link" href="' + nf + '" target="_blank" rel="noopener">شوف فـ Netflix</a></div>';
-    $('an-detail').hidden = false;
-    $('an-x').onclick = closeDetail;
-    $('an-detail').scrollIntoView({ block: 'start' });
-  }
-  function closeDetail() { $('an-detail').innerHTML = ''; $('an-detail').hidden = true; }
-  function init() {
-    if (inited) return; inited = true;
-    $('an-back').onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
-    $('an-form').onsubmit = function (e) { e.preventDefault(); closeDetail(); load($('an-q').value.trim()); };
-    $('an-body').addEventListener('click', function (e) {
-      var c = e.target.closest ? e.target.closest('.mv-card') : null; if (c) openDetail(+c.getAttribute('data-i'));
+  var data = null, busy = false, tries = 0;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  window.jawbniAn = { show: function () { init(); if (!loaded || Date.now() - loaded > 10 * 60e3) load(''); } };
+  function dayLabel(s) {
+    var d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleDateString('ar-MA', { day: 'numeric', month: 'long', timeZone: 'Africa/Casablanca' });
+    } catch (e) { return ''; }
+  }
+
+  function newsCard(it) {
+    return '<a class="an-card" href="' + esc(it.url) + '" target="_blank" rel="noopener">' +
+      '<h3 class="an-ttl">' + esc(it.title) + '</h3>' +
+      (it.summary
+        ? '<p class="an-p">' + esc(it.summary) + '</p>'
+        : '<p class="an-p an-wait"><span class="spin"></span> كنلخصو بالدارجة…</p>') +
+      '<span class="an-src">' + esc(dayLabel(it.published)) + ' · المصدر: Anime News Network</span>' +
+      '</a>';
+  }
+
+  function titleCard(t) {
+    var q = encodeURIComponent(t.title);
+    var plats = (data.platforms || []).map(function (p) {
+      return '<a class="an-pl" href="' + esc(p.search + q) + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>';
+    }).join('');
+    var poster = t.poster
+      ? '<img class="an-poster" src="' + esc(t.poster) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'
+      : '<div class="an-poster an-noposter">' + esc(String(t.title).slice(0, 1)) + '</div>';
+    var meta = [t.year, t.episodes ? t.episodes + ' حلقة' : '', t.rating ? '⭐ ' + t.rating : ''].filter(Boolean).join(' · ');
+    return '<div class="an-tcard">' + poster +
+      '<div class="an-tbody">' +
+      '<h3 class="an-ttl">' + esc(t.title) + '</h3>' +
+      (meta ? '<p class="an-meta">' + esc(meta) + '</p>' : '') +
+      (t.trailer ? '<button type="button" class="an-trail" data-yt="' + esc(t.trailer) + '">▶ التريلر الرسمي</button>' : '') +
+      '<div class="an-pls">' + plats + '</div>' +
+      '</div></div>';
+  }
+
+  function platformCard(p) {
+    return '<a class="an-pcard" href="' + esc(p.url) + '" target="_blank" rel="noopener">' +
+      '<div class="an-phead"><b>' + esc(p.name) + '</b><span class="an-badge">كيخدم فالمغرب</span></div>' +
+      '<p class="an-p">' + esc(p.note) + '</p>' +
+      '</a>';
+  }
+
+  function render() {
+    if (!data) return;
+    var news = data.news || [];
+    var titles = data.titles || [];
+    var plats = data.platforms || [];
+    var html = '';
+    html += '<h2 class="an-sec">آخر أخبار الأنمي</h2>';
+    html += news.length ? news.map(newsCard).join('') : '<p class="an-empty">ما كاين حتى خبر دابا.</p>';
+    html += '<h2 class="an-sec">أنميات مشهورة <span class="an-sub">التريلر الرسمي</span></h2>';
+    html += titles.length ? '<div class="an-grid">' + titles.map(titleCard).join('') + '</div>' : '<p class="an-empty">ما قدرناش نجيبو اللائحة دابا.</p>';
+    html += '<h2 class="an-sec">فين تتفرج قانونيا فالمغرب</h2>';
+    html += plats.map(platformCard).join('');
+    html += '<p class="an-credit">المصادر: Anime News Network (الأخبار) · Kitsu (المعلومات والتريلرات). ما كانعرضوش حتى حلقة ولا فيلم هنا: المشاهدة غير من المنصات الرسمية.</p>';
+    $('an-body').innerHTML = html;
+    var u = $('an-upd');
+    if (u) {
+      var t = new Date(data.updated);
+      u.textContent = 'آخر تحديث: ' + (isNaN(t.getTime()) ? '' : t.toLocaleTimeString('ar-MA', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Casablanca' }));
+    }
+    var missing = news.some(function (x) { return !x.summary; });
+    if (missing && tries < 6) { tries++; setTimeout(load, 7000); }
+  }
+
+  function load() {
+    if (busy) return;
+    busy = true;
+    fetch('/api/anime', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || j.error) throw new Error(j && j.error || 'x');
+        data = j;
+        render();
+      })
+      .catch(function () {
+        if (!data) $('an-body').innerHTML = '<p class="an-empty">ما قدرناش نجيبو الأنمي دابا. عاود جرب من بعد شوية.</p>';
+      })
+      .finally(function () { busy = false; });
+  }
+
+  function openTab() {
+    var dc = document.getElementById('dclose');
+    if (dc && dc.offsetParent !== null) { try { dc.click(); } catch (e) {} }
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].hidden = true;
+    var v = $('an-view');
+    if (v) v.hidden = false;
+    var btn = $('tab-an');
+    if (btn) btn.className = 'active';
+    try { window.scrollTo(0, 0); } catch (e) {}
+    if (!data) { $('an-body').innerHTML = '<p class="an-empty"><span class="spin"></span> كنجيبو الأنمي…</p>'; }
+    load();
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.an-trail') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-yt');
+    if (!id) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'an-video';
+    wrap.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?rel=0" title="تريلر" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>';
+    b.parentNode.replaceChild(wrap, b);
+  });
+
+  var tabBtn = $('tab-an');
+  if (tabBtn) tabBtn.onclick = openTab;
+  var back = $('an-back');
+  if (back) back.onclick = function () { var t = document.getElementById('tab-chat'); if (t) t.click(); };
+  var rf = $('an-refresh');
+  if (rf) rf.onclick = function () { data = null; tries = 0; load(); };
+  window.jawbniAnime = { show: openTab, load: load };
 })();
