@@ -51,21 +51,46 @@ function dropFile(id) {
 const CNT = 'https://abacus.jasoncameron.dev';
 const NS = 'jawbni-u7k3q9x2';
 const dayKey = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(d);
+// العدّاد الخارجي بطيء بزاف بعض المرات: كنعطيوه 12 ثانية، وكنحتفظو بآخر قيمة ناجحة
+const CNT_TIMEOUT = 12000;
+const lastGood = new Map(); // key -> { v, t }
+let staleUsed = 0;
+let lastFetchOk = 0;
 async function cget(key) {
   try {
-    const r = await fetch(`${CNT}/get/${NS}/${key}`, { signal: AbortSignal.timeout(6000) });
-    if (r.status === 404) return 0;
-    if (!r.ok) return null;
-    return (await r.json()).value;
-  } catch { return null; }
+    const r = await fetch(`${CNT}/get/${NS}/${key}`, { signal: AbortSignal.timeout(CNT_TIMEOUT) });
+    if (r.status === 404) { lastGood.set(key, { v: 0, t: Date.now() }); lastFetchOk = Date.now(); return 0; }
+    if (!r.ok) throw new Error('bad status ' + r.status);
+    const v = (await r.json()).value;
+    if (typeof v === 'number') { lastGood.set(key, { v, t: Date.now() }); lastFetchOk = Date.now(); }
+    return typeof v === 'number' ? v : null;
+  } catch {
+    const lg = lastGood.get(key);
+    if (lg) { staleUsed++; return lg.v; }
+    return null;
+  }
 }
 async function chit(key) {
   try { const r = await fetch(`${CNT}/hit/${NS}/${key}`, { signal: AbortSignal.timeout(6000) }); return r.ok; } catch { return false; }
 }
 // عدّاد نقي: كنتجاهلو المتصفحات الآلية (تجارب التطوير)
 const isBot = (req) => /headless|puppeteer|playwright|selenium|phantom|lighthouse|bot\b|spider|crawl|curl|python|node-fetch|undici/i.test(String(req.headers['user-agent'] || ''));
+// عدّاد محلي (فالذاكرة): كيخدم كاحتياطي إلا ما جاوبش العدّاد الخارجي
+const localDev = new Set();
+const localDay = new Map(); // day -> Set(ids)
+function localHit(id, day) {
+  try {
+    localDev.add(id);
+    if (localDev.size > 5000) localDev.clear();
+    let set = localDay.get(day);
+    if (!set) { set = new Set(); localDay.set(day, set); }
+    set.add(id);
+    if (localDay.size > 40) { const ks = [...localDay.keys()].sort(); while (localDay.size > 30) localDay.delete(ks.shift()); }
+  } catch {}
+}
 async function recordPing(id, clean) {
   const day = dayKey();
+  localHit(id, day);
   let isNew = false;
   if ((await cget(`dev-${id}`)) === 0) { if (await chit(`dev-${id}`)) { await chit('total'); isNew = true; } }
   if ((await cget(`a-${day}-${id}`)) === 0) { if (await chit(`a-${day}-${id}`)) await chit(`day-${day}`); }
@@ -148,12 +173,27 @@ async function getStats() {
   if (statsCache && Date.now() - statsCache.t < 60000) return statsCache.v;
   const days = [];
   for (let i = 0; i < 7; i++) days.push(dayKey(new Date(Date.now() - i * 86400000)));
+  staleUsed = 0;
   const [total, ctotal, mtotal, ...vals] = await Promise.all([cget('total'), cget('ctotal'), cget('mtotal'), ...days.map((d) => cget(`day-${d}`)), ...days.map((d) => cget(`cday-${d}`)), ...days.map((d) => cget(`mday-${d}`))]);
+  // احتياطي محلي: إلا رجع null كنعوضو بالقيم لي حسبنا هنا من بعد آخر تشغيل
+  let localUsed = false;
+  const pick = (up, loc) => {
+    if (up !== null && up !== undefined) return up;
+    localUsed = true;
+    return loc;
+  };
+  const today = pick(vals[0], (localDay.get(days[0]) || new Set()).size);
+  const tot = pick(total, localDev.size);
   const v = {
-    total, today: vals[0], days: days.map((d, i) => ({ day: d, active: vals[i] })), since: '2026-12-08',
+    total: tot, today,
+    days: days.map((d, i) => ({ day: d, active: pick(vals[i], (localDay.get(d) || new Set()).size) })),
+    since: '2026-12-08',
+    updated: lastFetchOk ? new Date(lastFetchOk).toISOString() : null,
+    stale: staleUsed > 0,
+    local: localUsed,
     clean: { note: 'من v63: بلا تجارب آلية', total: ctotal, days: days.map((d, i) => ({ day: d, devices: vals[7 + i], questions: vals[14 + i] })), questions_total: mtotal },
   };
-  if (total !== null) statsCache = { t: Date.now(), v };
+  if (tot !== null) statsCache = { t: Date.now(), v };
   return v;
 }
 
