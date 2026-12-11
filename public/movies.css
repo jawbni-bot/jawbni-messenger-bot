@@ -35,3 +35,6 @@
 .mv-stream{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:8px}
 .mv-stream a{background:var(--glass);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:8px 12px;text-decoration:none;font-size:14px}
 .mv-stream a small{color:var(--mut)}
+
+/* iOS 12: ما كاينش aspect-ratio، الملصقات كتاخد طول ثابت */
+.legacy-ios .mv-card img,.legacy-ios .mv-noposter{height:186px;aspect-ratio:auto}
