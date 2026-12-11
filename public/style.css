@@ -281,6 +281,17 @@ html,body{height:100%}
 .nofgap #sum-form>*+*{margin-top:10px}
 .nofgap #hist li>*+*{margin-right:6px}
 .nofgap .dpanel li>*+*{margin-right:4px}
+/* iOS 12: بلا gap فـ flex، الأنمي والكرة والمانغا كيخسرو المسافات */
+.nofgap .an-sec>*+*,.nofgap .an-phead>*+*,.nofgap .an-wait>*+*,.nofgap .an-empty>*+*{margin-right:8px}
+.nofgap .an-pls>*+*{margin-right:6px}
+.nofgap .an-pls{margin-top:8px}
+.nofgap .an-tcard>*+*{margin-right:10px}
+.nofgap .an-grid>*+*{margin-top:8px}
+.nofgap .fb-chips>*+*,.nofgap .fb-hero-row>*+*,.nofgap .fb-sec>*+*,.nofgap .fb-card-top>*+*,.nofgap .fb-stats>*+*,.nofgap .fb-formrow>*+*,.nofgap .fb-cmp>*+*,.nofgap .fb-h2h-row>*+*,.nofgap .fb-legend>*+*{margin-right:8px}
+.nofgap .fb-line>*+*{margin-right:9px}
+.nofgap .fb-form>*+*{margin-right:4px}
+.nofgap .fb-td-team>*+*,.nofgap .fb-mh-side>*+*,.nofgap .fb-stat-k>*+*{margin-right:6px}
+.nofgap .mv-grid{gap:10px}
 @media (max-width:380px){
   .app{padding-left:8px;padding-right:8px}
   .row .m{max-width:80%}
