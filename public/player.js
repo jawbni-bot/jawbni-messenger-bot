@@ -76,5 +76,23 @@
     });
   }
 
+  (function () {
+    try {
+      var qs = location.search.replace(/^\?/, '').split('&');
+      var o = {};
+      for (var i = 0; i < qs.length; i++) {
+        var kv = qs[i].split('=');
+        if (kv[0]) o[kv[0]] = decodeURIComponent((kv[1] || '').replace(/\+/g, ' '));
+      }
+      if (!o.t && !o.e) return;
+      var box = document.getElementById('pl-ctx');
+      if (box) {
+        box.textContent = (o.t || '') + (o.e ? (' — الحلقة ' + o.e) : '');
+        box.hidden = false;
+      }
+      document.title = (o.t ? o.t + (o.e ? ' - الحلقة ' + o.e : '') : 'المشغل') + ' - جاوبني';
+    } catch (e) {}
+  })();
+
   renderHist();
 })();
