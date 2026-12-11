@@ -93,7 +93,8 @@ textarea::placeholder,input::placeholder{color:var(--mut)}
 .acts{display:flex;gap:14px;margin-top:6px}
 .acts .cp{margin-top:0;display:inline-flex;align-items:center;gap:4px;text-decoration:none}
 .acts .cp .ic{width:14px;height:14px}
-#dl-view,#sum-view,#wx-view{overflow-y:auto;scrollbar-width:none}
+#dl-view,#sum-view,#wx-view,#mv-view,#mg-view,#an-view,#fb-view{overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-y:contain}
+#dl-view::-webkit-scrollbar,#sum-view::-webkit-scrollbar,#wx-view::-webkit-scrollbar,#mv-view::-webkit-scrollbar,#mg-view::-webkit-scrollbar,#an-view::-webkit-scrollbar,#fb-view::-webkit-scrollbar{display:none}
 #quals{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:10px}
 #quals button{background:var(--glass);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:8px 14px;font:inherit;font-size:13px;min-height:44px;cursor:pointer}
 #quals button.on{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
