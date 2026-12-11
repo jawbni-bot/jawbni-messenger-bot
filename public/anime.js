@@ -149,6 +149,67 @@
     });
   }
 
+  // ===== الكتالوج: معلومات (Jikan) + شبكة الحلقات. التشغيل برابط كيعطيه المستعمل =====
+  var curTitle = '';
+  function catCard(a) {
+    var meta = [];
+    if (a.score) meta.push('⭐ ' + a.score);
+    if (a.episodes) meta.push(a.episodes + ' حلقة');
+    if (a.year) meta.push(a.year);
+    return '<div class="an-tcard an-cat">' +
+      (a.poster ? '<img class="an-poster" src="' + esc(a.poster) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '<div class="an-poster an-noposter">' + esc(String(a.title).slice(0, 1)) + '</div>') +
+      '<div class="an-tbody"><h3 class="an-ttl">' + esc(a.title) + '</h3>' +
+      (meta.length ? '<p class="an-meta">' + esc(meta.join(' · ')) + '</p>' : '') +
+      '<button type="button" class="an-trail an-eps" data-mal="' + esc(a.id) + '" data-title="' + esc(a.title) + '">الحلقات</button>' +
+      '</div></div>';
+  }
+  function renderCatalog(d) {
+    var box = $('an-cat');
+    if (!box) return;
+    var items = (d && d.items) || [];
+    box.innerHTML = items.length ? '<div class="an-grid">' + items.map(catCard).join('') + '</div>' : '<p class="an-empty">ما لقيناش حتى أنمي بهاد السمية.</p>';
+  }
+  function loadCatalog(q) {
+    var box = $('an-cat');
+    if (!box) return;
+    box.innerHTML = '<p class="an-empty"><span class="spin"></span> كنجيبو الكتالوج…</p>';
+    fetch('/api/anime/catalog?q=' + encodeURIComponent(q || ''), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(renderCatalog)
+      .catch(function () { box.innerHTML = '<p class="an-empty">الكتالوج ما جاش دابا.</p>'; });
+  }
+  function renderEps(d) {
+    var box = $('an-cat');
+    if (!box) return;
+    var eps = (d && d.eps) || [];
+    if (!eps.length) { box.innerHTML = '<p class="an-empty">ما لقيناش حلقات.</p>'; return; }
+    var html = '<h3 class="an-sec">الحلقات <span class="an-sub">' + eps.length + '</span></h3><div class="an-eps-list">';
+    for (var i = 0; i < eps.length; i++) {
+      html += '<div class="an-ep"><span class="an-epn">' + eps[i].n + '</span><span class="an-ept">' + esc(eps[i].title || ('الحلقة ' + eps[i].n)) + '</span>' +
+        '<a class="an-pl" href="/player.html?t=' + encodeURIComponent(curTitle || '') + '&e=' + eps[i].n + '">حط الرابط ▶</a></div>';
+    }
+    html += '</div><p class="an-credit">الحلقات معلومات فقط. المشغل كيشغل الرابط اللي كتعطيه نتا.</p>';
+    box.innerHTML = html;
+  }
+  function openEps(id, title) {
+    curTitle = title || '';
+    var box = $('an-cat');
+    if (box) box.innerHTML = '<p class="an-empty"><span class="spin"></span> كنجيبو الحلقات…</p>';
+    fetch('/api/anime/episodes?id=' + encodeURIComponent(id), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(renderEps)
+      .catch(function () { if (box) box.innerHTML = '<p class="an-empty">الحلقات ما جاوش دابا.</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.an-eps') : null;
+    if (!b) return;
+    openEps(b.getAttribute('data-mal'), b.getAttribute('data-title'));
+  });
+  var catForm = $('an-cat-form');
+  if (catForm) {
+    catForm.onsubmit = function (ev) { if (ev && ev.preventDefault) ev.preventDefault(); var q = $('an-cat-q'); loadCatalog(q ? q.value : ''); return false; };
+  }
+
   window.jawbniAnime = { show: openTab, load: load };
   // app.js كينادي jawbniAn، فكنخليو نفس الشي تحت جوج سميات
   window.jawbniAn = window.jawbniAnime;
