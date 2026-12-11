@@ -9,7 +9,7 @@
   body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.75;color:inherit;padding:12px 14px}
   #out{min-height:26px;word-wrap:break-word}
   .pg-hint{opacity:.65;font-size:13px;margin:0}
-  .pg-err{color:#c62828;font-size:13px;margin:0;white-space:pre-wrap;word-wrap:break-word}
+  .pg-err{color:#8a6d3b;font-size:13px;margin:0;white-space:pre-wrap;word-wrap:break-word}
 </style>
 </head>
 <body>
@@ -21,14 +21,25 @@
   function height() {
     try { parent.postMessage({ jawbniPractice: 'height', h: document.documentElement.scrollHeight }, '*'); } catch (e) {}
   }
+  function showErr(e) {
+    var msg = String((e && e.message) || e).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    out.innerHTML = '<p class="pg-err">وقع خطأ فالكود ديالك: ' + msg + '</p>';
+  }
   function run(code) {
     out.innerHTML = '';
     try {
       var f = new Function('out', '"use strict";\n' + code);
       f(out);
     } catch (e) {
-      var msg = String((e && e.message) || e).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-      out.innerHTML = '<p class="pg-err">وقع خطأ فالكود ديالك: ' + msg + '</p>';
+      if (e instanceof SyntaxError || e instanceof TypeError || e instanceof ReferenceError || e instanceof RangeError) { showErr(e); }
+      else {
+        // إلا كان eval مسدود فهاد المتصفح، كنشغلو الكود بوسم <script> (كيبقى داخل الإطار)
+        try {
+          var sc = document.createElement('script');
+          sc.textContent = '(function(){var out=document.getElementById("out");try{' + code + '}catch(e){var p=document.createElement("p");p.className="pg-err";p.textContent="وقع خطأ فالكود ديالك: "+e.message;out.appendChild(p);}})();';
+          document.body.appendChild(sc);
+        } catch (e2) { showErr(e2); }
+      }
     }
     height();
   }
