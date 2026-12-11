@@ -13,7 +13,7 @@
   var moreBtn = document.getElementById('pl-more');
   var KEY_LAST = 'jawbni-pl-last';
   var PAGE = 60;
-  var MAXPARSE = 4000;
+  var MAXPARSE = 20000;
 
   var CH = [];
   var group = '';
