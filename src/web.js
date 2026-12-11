@@ -340,7 +340,18 @@ async function handleApi(req, res, url) {
       return json(res, 502, { error: 'الأنمي ما جاش دابا، عاود جرب من بعد.' });
     }
   }
-    if (req.method === 'GET' && url.pathname === '/api/football') {
+    if (req.method === 'GET' && url.pathname === '/api/football/table') {
+    if (limited(ip, 'fbt', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const lg = String(url.searchParams.get('league') || 'eng.1').slice(0, 30);
+      const t = await require('./football').getTable(lg);
+      res.setHeader('cache-control', 'public, max-age=300');
+      return json(res, 200, t);
+    } catch (e) {
+      return json(res, 502, { error: 'الترتيب ما جاش دابا.' });
+    }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/football') {
     if (limited(ip, 'fb', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
       const league = String(url.searchParams.get('league') || 'eng.1').slice(0, 30);
