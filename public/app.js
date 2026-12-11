@@ -457,6 +457,8 @@
   }
   // ربط التبويبات: كل زر كيتفحص قبل ما نربطو (باش ما يطيحش التطبيق إلا كان زر ناقص)
   ['chat','dl','sum','wx','mv','mg','an','al','fb'].forEach(function (n) { var b = $('tab-' + n); if (b) b.onclick = function () { tab(n); }; });
+  var tvBtn = $('tab-tv');
+  if (tvBtn) tvBtn.onclick = function () { try { closeDrawer(); } catch (e) {} location.href = '/tv.html'; };
   var newsBtn = $('tab-news');
   if (newsBtn) newsBtn.onclick = function () { try { closeDrawer(); } catch (e) {} location.href = '/news.html'; };
   if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx' || restoreTab === 'mv' || restoreTab === 'mg' || restoreTab === 'an' || restoreTab === 'al' || restoreTab === 'fb') tab(restoreTab);
