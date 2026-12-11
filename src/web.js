@@ -310,6 +310,28 @@ async function handleApi(req, res, url) {
     try { await proxyImg(res, u); return; }
     catch (e) { res.writeHead(502); res.end(); return; }
   }
+  if (req.method === 'GET' && url.pathname === '/api/anime/catalog') {
+    if (limited(ip, 'ancat', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const q = String(url.searchParams.get('q') || '');
+      const d = await require('./anime').getCatalog(q);
+      res.setHeader('cache-control', 'public, max-age=600');
+      return json(res, 200, d);
+    } catch (e) {
+      return json(res, 502, { error: 'الكتالوج ما جاش دابا.' });
+    }
+  }
+  if (req.method === 'GET' && url.pathname === '/api/anime/episodes') {
+    if (limited(ip, 'aneps', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
+    try {
+      const id = String(url.searchParams.get('id') || '');
+      const d = await require('./anime').getEpisodes(id);
+      res.setHeader('cache-control', 'public, max-age=1800');
+      return json(res, 200, d);
+    } catch (e) {
+      return json(res, 502, { error: 'الحلقات ما جاوش دابا.' });
+    }
+  }
   if (req.method === 'GET' && url.pathname === '/api/anime-custom') {
     if (limited(ip, 'anc', 20)) return json(res, 429, { error: 'بطئ شوية، عاود بعد دقيقة.' });
     try {
