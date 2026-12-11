@@ -9,7 +9,7 @@ function render(a){
     '<h1>'+esc(a.title)+'</h1>'+
     '<p class="date">'+esc((a.published||'').replace('GMT','').replace('+0000','').trim())+'</p>'+
     '<article class="card glass">'+(ps||'<p class="wait">ما قدرتش نكتب هاد الخبر دابا.</p>')+
-    '<p class="src">المصدر: <b>هسبريس</b></p></article>';
+    '<p class="src">المصدر: <a href="'+esc(a.url||'')+'" target="_blank" rel="noopener">هسبريس</a></p></article>';
   document.title=a.title+' - جاوبني';
 }
 async function load(){
