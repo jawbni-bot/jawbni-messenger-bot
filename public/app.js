@@ -475,9 +475,10 @@
     if (!SUM_YT.test(v)) return bad(/^https?:\/\/((www|m)\.)?(youtube\.com|youtu\.be)/i.test(v) ? 'هاد رابط يوتيوب ماشي ديال فيديو (يمكن قناة ولا لائحة). جرب رابط فيديو واحد، من زر "مشاركة" فيوتيوب.' : 'التلخيص خدام غير مع يوتيوب. لصق رابط فيديو من youtube.com ولا youtu.be. (الفيديوهات د TikTok وInstagram كيتحملو من تبويب "تحميل".)');
     sumRun = true; btn.disabled = true; btn.textContent = 'كنلخص...'; out.hidden = true;
     st.className = 'busy'; st.removeAttribute('role'); st.innerHTML = '<i class="sp"></i><span>كنشوف الفيديو ونلخص... ممكن ياخد حتى دقيقة، ما تسدش الصفحة.</span>';
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 125000);
+    const ac = (typeof AbortController === 'function') ? new AbortController() : null;
+    const tm = setTimeout(() => { if (ac) ac.abort(); }, 125000);
     try {
-      const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: v }), signal: ac.signal });
+      const r = await fetch('/api/summarize', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: v }), signal: ac ? ac.signal : undefined });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || 'وقع مشكل فالتلخيص، عاود جرب من بعد شوية.');
       if (!d.summary) throw new Error('ما جاش تلخيص. جرب فيديو آخر ولا عاود من بعد شوية.');
