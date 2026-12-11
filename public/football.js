@@ -223,6 +223,23 @@
       '<div class="fb-line">' + (m.away.logo ? '<img class="fb-crest" src="' + esc(m.away.logo) + '" alt="" loading="lazy">' : '<span class="fb-mono">' + esc(mono(m.away.name)) + '</span>') + '<span class="fb-tname">' + esc(m.away.name) + '</span><span class="fb-goals">' + s2 + '</span></div>' +
     '</div>';
   }
+  // ترتيب الدوري (الدوريات الأجنبية من ESPN)
+  function loadTable(my) {
+    var slot = $('fb-table-slot');
+    if (!slot) return;
+    slot.innerHTML = '<div id="mv-msg">كنجيب الترتيب...</div>';
+    fetch('/api/football/table?league=' + encodeURIComponent(curLeague))
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error('x'); return j; }); })
+      .then(function (d) {
+        if (my !== seq) return;
+        var s2 = $('fb-table-slot');
+        if (!s2) return;
+        if (!d || !d.rows || !d.rows.length) { s2.innerHTML = ''; return; }
+        s2.innerHTML = '<h3 class="fb-sec">ترتيب ' + esc(d.name || '') + '</h3>' + tableHtml(d.rows);
+      })
+      .catch(function () { var s3 = $('fb-table-slot'); if (s3) s3.innerHTML = ''; });
+  }
+
   function loadEspn() {
     var my = ++seq;
     $('fb-body').innerHTML = '<div id="mv-msg">كنجيب المباريات...</div>';
@@ -232,8 +249,9 @@
         if (my !== seq) return;
         var ev = Array.isArray(d.events) ? d.events : [];
         var head = '<div class="fb-hero"><div class="fb-hero-row"><span class="fb-round">' + esc(dayLabel()) + '</span></div><h2 class="fb-hero-title">' + esc(d.name || '') + '</h2></div>';
-        if (!ev.length) { $('fb-body').innerHTML = head + '<div class="fb-empty">ما كاين حتى مباراة فهاد الدوري ' + esc(dayLabel()) + '.</div><p class="fb-credit" dir="ltr">Data: ESPN</p>'; return; }
-        $('fb-body').innerHTML = head + ev.map(espnCard).join('') + '<p class="fb-credit" dir="ltr">Data: ESPN</p><div class="fb-spacer" aria-hidden="true"></div>';
+        if (!ev.length) { $('fb-body').innerHTML = head + '<div class="fb-empty">ما كاين حتى مباراة فهاد الدوري ' + esc(dayLabel()) + '.</div><div id="fb-table-slot"></div><p class="fb-credit" dir="ltr">Data: ESPN</p><div class="fb-spacer" aria-hidden="true"></div>'; loadTable(my); return; }
+        $('fb-body').innerHTML = head + ev.map(espnCard).join('') + '<div id="fb-table-slot"></div><p class="fb-credit" dir="ltr">Data: ESPN</p><div class="fb-spacer" aria-hidden="true"></div>';
+        loadTable(my);
         var hasLive = ev.some(function (m) { return m.live; });
         if (timer) { clearInterval(timer); timer = null; }
         if (hasLive) timer = setInterval(function () { if (!$('fb-view').hidden) loadEspn(); }, 60000);
