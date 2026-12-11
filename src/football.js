@@ -405,4 +405,34 @@ async function getBotolaSummary() {
   return { summary: botola.summary || '', updated: d.updated, loading: !botola.summary };
 }
 
-module.exports = { getFootball, LEAGUES, getBotola, getBotolaSummary, getBotolaMatch };
+
+// ===== ترتيب الدوريات الأجنبية من ESPN (مجاني، بلا مفتاح) =====
+const tableCache = new Map(); // league -> { at, data }
+async function getTable(league) {
+  const lg = String(league || '').slice(0, 30);
+  if (!LEAGUES.some((l) => l.id === lg) || lg === 'botola') throw new Error('bad league');
+  const c = tableCache.get(lg);
+  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
+  const j = await getJson('https://site.api.espn.com/apis/v2/sports/soccer/' + encodeURIComponent(lg) + '/standings');
+  const kids = (j && j.children) || [];
+  const entries = (kids[0] && kids[0].standings && kids[0].standings.entries) || [];
+  const num = (st, k) => { const x = st.find((s) => s.name === k); return x && x.value != null ? Number(x.value) : 0; };
+  const rows = entries.map((e, i) => {
+    const st = e.stats || [];
+    const gf = num(st, 'pointsFor'), ga = num(st, 'pointsAgainst');
+    return {
+      rank: num(st, 'rank') || i + 1,
+      ar: (e.team && (e.team.shortDisplayName || e.team.displayName || e.team.name)) || '؟',
+      badge: (e.team && e.team.logos && e.team.logos[0] && e.team.logos[0].href) || '',
+      played: num(st, 'gamesPlayed'), win: num(st, 'wins'), draw: num(st, 'ties'), loss: num(st, 'losses'),
+      gf, ga, gd: gf - ga, pts: num(st, 'points'),
+    };
+  }).sort((a, b) => a.rank - b.rank);
+  if (!rows.length) throw new Error('table empty');
+  const name = (LEAGUES.find((l) => l.id === lg) || {}).name || lg;
+  const data = { league: lg, name, rows, updated: new Date().toISOString(), source: 'ESPN' };
+  tableCache.set(lg, { at: Date.now(), data });
+  return data;
+}
+
+module.exports = { getFootball, LEAGUES, getBotola, getBotolaSummary, getBotolaMatch, getTable };
