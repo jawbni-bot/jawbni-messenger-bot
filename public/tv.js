@@ -132,39 +132,40 @@
   function loadMatches() {
     xhr('/api/football/botola', function (d) {
       if (!d) { guide.innerHTML = '<p class="note">الماتشات ما جاوش دابا.</p>'; return; }
-      var all = d.matches || [];
-      var live = null, next = null, now = Date.now();
+      var all = d.current || [];
+      if (!all.length) { guide.innerHTML = '<p class="note">ما كاين حتى ماتش دابا.</p>'; return; }
+      var now = Date.now();
+      var live = null, next = null;
       for (var i = 0; i < all.length; i++) {
         var m = all[i];
-        var t = m.date ? new Date(m.date).getTime() : 0;
-        if (m.state === 'in' && !live) live = m;
-        if (t > now && (!next || t < new Date(next.date).getTime())) next = m;
+        var t = m.ts ? new Date(m.ts).getTime() : 0;
+        if (m.played) continue;
+        if (t <= now && t > now - 2 * 3600 * 1000 && !live) live = m;
+        if (t > now && (!next || t < new Date(next.ts).getTime())) next = m;
       }
-      var feat = live || next;
+      var feat = live || next || all[0];
       var hb = document.getElementById('hero-badge');
       var ht = document.getElementById('hero-title');
       var hm = document.getElementById('hero-meta');
       var hd = document.getElementById('hero-desc');
       if (feat) {
-        if (hb) hb.innerHTML = '<i></i> ' + (live ? 'مباشر الآن' : 'الماتش الجاي');
+        if (hb) hb.innerHTML = '<i></i> ' + (live ? 'مباشر الآن' : (feat.played ? 'آخر ماتش' : 'الماتش الجاي'));
         if (ht) ht.textContent = (feat.homeAr || feat.home) + ' × ' + (feat.awayAr || feat.away);
-        if (hm) hm.innerHTML = '<span><b>' + esc(feat.time || fmtTime(feat.date) || '') + '</b></span><span>' + esc(feat.round ? ('الجولة ' + feat.round) : '') + '</span><span>البطولة المغربية</span>';
-        if (hd) hd.textContent = live ? 'الماتش داير دابا. تفرجو من القنوات ولا تبعو فالتبويب ديال الكرة.' : 'الماتش الجاي فالبطولة المغربية. المواعيد والترتيب فالتبويب ديال الكرة.';
+        if (hm) hm.innerHTML = '<span><b>' + esc(feat.time || '') + '</b></span><span>الجولة ' + esc(feat.round || '') + '</span><span>البطولة المغربية</span>';
+        if (hd) hd.textContent = live ? 'الماتش داير دابا. شوف القنوات ولا تبع النتيجة فالتبويب ديال الكرة.' : 'ماتشات الجولة ' + (feat.round || '') + ' ديال البطولة المغربية. المواعيد والترتيب كاملين فالتبويب ديال الكرة.';
       }
       var html = '';
-      var shown = 0;
-      for (var j = 0; j < all.length && shown < 8; j++) {
+      for (var j = 0; j < all.length; j++) {
         var m2 = all[j];
-        var t2 = m2.date ? new Date(m2.date).getTime() : 0;
-        if (!m2.date || t2 < now - 3 * 3600 * 1000) continue;
-        shown++;
-        var tag = m2.state === 'in' ? '<span class="tag now">دابا</span>' : '<span class="tag">' + esc(m2.time || fmtTime(m2.date)) + '</span>';
-        html += '<div class="guide-item"><div class="time">' + esc(m2.time || fmtTime(m2.date)) + '</div>' +
+        var tag = m2.played
+          ? '<span class="tag">' + esc((m2.hs != null ? m2.hs + ' - ' + m2.as : 'سالا')) + '</span>'
+          : '<span class="tag now">' + esc(m2.time || '') + '</span>';
+        html += '<div class="guide-item"><div class="time">' + esc(m2.time || '') + '</div>' +
           '<div class="ch">⚽</div>' +
           '<div><h3>' + esc((m2.homeAr || m2.home) + ' × ' + (m2.awayAr || m2.away)) + '</h3>' +
-          '<div class="sub">' + esc(m2.round ? ('الجولة ' + m2.round) : 'البطولة المغربية') + '</div></div>' + tag + '</div>';
+          '<div class="sub">' + (m2.played ? 'سالا' : 'ما لعبش') + ' · الجولة ' + esc(m2.round || '') + '</div></div>' + tag + '</div>';
       }
-      guide.innerHTML = html || '<p class="note">ما كاين حتى ماتش جاي دابا.</p>';
+      guide.innerHTML = html;
     });
   }
 
