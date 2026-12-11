@@ -120,14 +120,42 @@ async function ensureSummaries() {
 }
 
 const ARTICLE_SYS = 'نتا مغربي كتهضر بالدارجة المغربية ديال كل نهار، ماشي بالفصحى وماشي بأسلوب نشرة الأخبار. ' +
-  'غادي نعطيك نص خبر من هسبريس، ونتا كتكتب النسخة الكاملة ديالو بالدارجة: 4 حتى 8 مقاطع قصيرة، كل مقطع 2 حتى 4 جمل. ' +
+  'غادي نعطيك نص خبر من هسبريس، ونتا كتكتب النسخة الكاملة ديالو بالدارجة: من 6 حتى 12 مقطع، كل مقطع 2 حتى 4 جمل. ' +
+  'الهدف: القارئ يلقى فالنص ديالك كلشي اللي فالنص الأصلي، بلا ما يحل الرابط. ' +
   'قواعد صارمة:\n' +
   '1. كل تفصيل فالنص ديالك خاصو يكون فالنص الأصلي: شكون، شنو، فين، امتى، علاش، الأرقام، الأسماء، التصريحات. ما تزيدش حتى حاجة.\n' +
-  '2. ممنوع تطول الكلام بلا فايدة: ماتعاودش نفس المعلومة بجوج طرق، وماتزيدش تفسيرات ولا آراء ديالك.\n' +
+  '2. ماتعاودش نفس المعلومة بجوج طرق، وماتزيدش تفسيرات ولا آراء ديالك، ولكن ماتحيدش حتى تفصيل: كل فقرة فالنص الأصلي خاصها تكون مغطية.\n' +
+  '2ب. غطي بالترتيب: شنو وقع، شكون، الأرقام، التواريخ، التصريحات بالمعنى ديالها، وشنو غادي يوقع من بعد.\n' +
   '3. إلا كان النص الأصلي قصير، كتب نص قصير، وزيد فآخر سطر: "الخبر قصير، هادشي اللي فيه".\n' +
   '4. دارجة ديال الشارع: "كي"، "كت"، "ديال"، "باش"، "هادشي"، "بزاف"، "دابا"، "واخا"، "على حساب"، "كيتكلمو". ماتستعملش: شهدت، أعلنت، أكد، بشكل كبير، خلال، في إطار، تجدر الإشارة.\n' +
   '5. بلا عنوان، بلا رموز، بلا ترقيم فبداية المقاطع، وبلا ---.\n' +
   '6. إلا كان النص ما فيهش معلومات كافية، كتب غير: ما قدرتش نكتب هاد الخبر.';
+
+// كناخدو النص الكامل من صفحة الخبر إلا كان الفيد كيعطي غير ملخص قصير
+function htmlToText(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/(p|div|h[1-6]|li|br)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+async function fetchFullText(link) {
+  try {
+    const r = await fetch(link, { headers: { 'user-agent': UA, accept: 'text/html,*/*;q=0.8' }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return '';
+    const html = await r.text();
+    const m = html.match(/<article[\s\S]*?<\/article>/i) || html.match(/<div[^>]+class="[^"]*(?:entry-content|post-content|article-content)[^"]*"[\s\S]*?<\/div>/i);
+    return htmlToText(m ? m[0] : html).slice(0, 14000);
+  } catch (e) { return ''; }
+}
 
 const articles = new Map(); // link -> نص طويل بالدارجة
 
@@ -138,9 +166,14 @@ async function getArticle(id) {
   if (!it) return null;
   const base = { id: it.id, title: it.title, url: it.link, image: it.image, published: it.published, cats: it.cats, source: 'هسبريس' };
   if (articles.has(it.link)) return { ...base, body: articles.get(it.link) };
+  let full = it.text || '';
+  if (full.length < 1500) {
+    const more = await fetchFullText(it.link);
+    if (more.length > full.length) full = more;
+  }
   let body = '';
   try {
-    body = await require('./groq').chatChain(ARTICLE_SYS, it.title + '\n\n' + it.text, { maxInput: 6000, maxTokens: 900, temperature: 0.35 });
+    body = await require('./groq').chatChain(ARTICLE_SYS, it.title + '\n\n' + full, { maxInput: 12000, maxTokens: 1800, temperature: 0.35 });
   } catch (e) { console.error('news article groq:', e.message); }
   body = String(body || '').replace(/\*\*/g, '').trim();
   if (body && !/ما قدرتش نكتب/.test(body)) articles.set(it.link, body);
@@ -148,7 +181,8 @@ async function getArticle(id) {
 }
 
 function publicItems(n) {
-  return feed.items.slice(0, n || 12).map((it) => ({
+  const usable = feed.items.filter((it) => String(it.text || '').trim().length >= 200);
+  return usable.slice(0, n || 12).map((it) => ({
     id: it.id, title: it.title, url: it.link, image: it.image, published: it.published,
     cats: it.cats, summary: (summaries.get(it.link) || {}).text || '',
   }));
