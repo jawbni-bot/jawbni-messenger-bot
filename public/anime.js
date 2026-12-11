@@ -150,4 +150,6 @@
   }
 
   window.jawbniAnime = { show: openTab, load: load };
+  // app.js كينادي jawbniAn، فكنخليو نفس الشي تحت جوج سميات
+  window.jawbniAn = window.jawbniAnime;
 })();
