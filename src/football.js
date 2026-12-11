@@ -410,7 +410,7 @@ async function getBotolaSummary() {
 const tableCache = new Map(); // league -> { at, data }
 async function getTable(league) {
   const lg = String(league || '').slice(0, 30);
-  if (!LEAGUES.some((l) => l.id === lg) || lg === 'botola') throw new Error('bad league');
+  if (!Object.prototype.hasOwnProperty.call(LEAGUES, lg)) throw new Error('bad league');
   const c = tableCache.get(lg);
   if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
   const j = await getJson('https://site.api.espn.com/apis/v2/sports/soccer/' + encodeURIComponent(lg) + '/standings');
@@ -429,7 +429,7 @@ async function getTable(league) {
     };
   }).sort((a, b) => a.rank - b.rank);
   if (!rows.length) throw new Error('table empty');
-  const name = (LEAGUES.find((l) => l.id === lg) || {}).name || lg;
+  const name = LEAGUES[lg] || lg;
   const data = { league: lg, name, rows, updated: new Date().toISOString(), source: 'ESPN' };
   tableCache.set(lg, { at: Date.now(), data });
   return data;
