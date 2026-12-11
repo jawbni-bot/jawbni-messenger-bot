@@ -444,8 +444,9 @@
   }
   function tab(name) {
     try { closeDrawer(); } catch (e) {}
-    $('chat-view').hidden = name !== 'chat'; $('dl-view').hidden = name !== 'dl'; $('sum-view').hidden = name !== 'sum'; $('wx-view').hidden = name !== 'wx'; $('mv-view').hidden = name !== 'mv'; $('mg-view').hidden = name !== 'mg'; $('an-view').hidden = name !== 'an'; $('al-view').hidden = name !== 'al'; $('fb-view').hidden = name !== 'fb';
-    $('tab-chat').classList.toggle('active', name === 'chat'); $('tab-dl').classList.toggle('active', name === 'dl'); $('tab-sum').classList.toggle('active', name === 'sum'); $('tab-wx').classList.toggle('active', name === 'wx'); $('tab-mv').classList.toggle('active', name === 'mv'); $('tab-mg').classList.toggle('active', name === 'mg'); $('tab-an').classList.toggle('active', name === 'an'); $('tab-al').classList.toggle('active', name === 'al'); $('tab-fb').classList.toggle('active', name === 'fb');
+    var TABS = ['chat','dl','sum','wx','mv','mg','an','al','fb'];
+    for (var ti = 0; ti < TABS.length; ti++) { var vv = $((TABS[ti] === 'chat' ? 'chat' : TABS[ti]) + '-view'); if (vv) vv.hidden = TABS[ti] !== name; }
+    for (var tj = 0; tj < TABS.length; tj++) { var bb = $('tab-' + TABS[tj]); if (bb) bb.classList.toggle('active', TABS[tj] === name); }
     if (name === 'wx' && window.jawbniWx) window.jawbniWx.show();
     if (name === 'mv' && window.jawbniMv) window.jawbniMv.show();
     if (name === 'mg' && window.jawbniMg) window.jawbniMg.show();
@@ -454,7 +455,10 @@
     if (name === 'fb' && window.jawbniFb) window.jawbniFb.show();
     saveLast();
   }
-  $('tab-chat').onclick = () => tab('chat'); $('tab-dl').onclick = () => tab('dl'); $('tab-sum').onclick = () => tab('sum'); $('tab-wx').onclick = () => tab('wx'); $('tab-mv').onclick = () => tab('mv'); $('tab-mg').onclick = () => tab('mg'); $('tab-an').onclick = () => tab('an'); $('tab-al').onclick = () => tab('al'); $('tab-fb').onclick = () => tab('fb');
+  // ربط التبويبات: كل زر كيتفحص قبل ما نربطو (باش ما يطيحش التطبيق إلا كان زر ناقص)
+  ['chat','dl','sum','wx','mv','mg','an','al','fb'].forEach(function (n) { var b = $('tab-' + n); if (b) b.onclick = function () { tab(n); }; });
+  var newsBtn = $('tab-news');
+  if (newsBtn) newsBtn.onclick = function () { try { closeDrawer(); } catch (e) {} location.href = '/news.html'; };
   if (restoreTab === 'dl' || restoreTab === 'sum' || restoreTab === 'wx' || restoreTab === 'mv' || restoreTab === 'mg' || restoreTab === 'an' || restoreTab === 'al' || restoreTab === 'fb') tab(restoreTab);
   $('tab-pdf').onclick = () => {
     try { const t = !$('dl-view').hidden ? 'dl' : !$('sum-view').hidden ? 'sum' : !$('wx-view').hidden ? 'wx' : 'chat'; sessionStorage.setItem('jawbni-restore', JSON.stringify({ id: cur && cur.id, tab: t, t: Date.now() })); } catch (e) {}
