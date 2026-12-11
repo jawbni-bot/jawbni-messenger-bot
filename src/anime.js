@@ -254,11 +254,23 @@ async function getEpisodes(id) {
   const ck = 'e:' + key;
   const c = kCache.get(ck);
   if (c && Date.now() - c.at < 30 * 60 * 1000) return c.data;
-  const j = await kitsuGet('/anime/' + key + '/episodes?page[limit]=60&sort=number');
-  const eps = (j.data || []).map((e, i) => {
-    const at = e.attributes || {};
-    return { n: at.number || (i + 1), title: at.canonicalTitle || '' };
-  }).filter((x) => x.n).slice(0, 60);
+  let eps = [];
+  try {
+    const j = await kitsuGet('/anime/' + key + '/episodes?page[limit]=60');
+    eps = (j.data || []).map((e, i) => {
+      const at = e.attributes || {};
+      return { n: at.number || (i + 1), title: at.canonicalTitle || '' };
+    }).filter((x) => x.n).slice(0, 60);
+  } catch (e) { /* كنكملو بلائحة الأرقام */ }
+  if (!eps.length) {
+    // ما كانش وصف الحلقات: كنعطيوا غير الأرقام من عدد الحلقات
+    let total = 0;
+    try {
+      const meta = await kitsuGet('/anime/' + key);
+      total = (meta.data && meta.data.attributes && meta.data.attributes.episodeCount) || 0;
+    } catch (e) {}
+    for (let i = 1; i <= Math.min(total, 60); i++) eps.push({ n: i, title: '' });
+  }
   const data = { id: key, eps };
   kCache.set(ck, { at: Date.now(), data });
   return data;
