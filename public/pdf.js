@@ -20,7 +20,8 @@ function ready() {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   return true;
 }
-function bytes(f) { return f.arrayBuffer().then(function (b) { return new Uint8Array(b); }); }
+function readBuf(f) { return new Promise(function (res, rej) { try { if (f && f.arrayBuffer) { f.arrayBuffer().then(res, rej); return; } var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error || new Error('read')); }; fr.readAsArrayBuffer(f); } catch (e) { rej(e); } }); }
+function bytes(f) { return readBuf(f).then(function (b) { return new Uint8Array(b); }); }
 function showResult(blob, name, title, sub) {
   if (resUrl) URL.revokeObjectURL(resUrl);
   resUrl = URL.createObjectURL(blob);
@@ -159,7 +160,7 @@ async function doCompress() {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
     var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', q[1]); });
-    var img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    var img = await out.embedJpg(new Uint8Array(await readBuf(blob)));
     var np = out.addPage([base.width, base.height]); np.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
     page.cleanup();
   }
@@ -186,7 +187,7 @@ async function doImg() {
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0, c.width, c.height);
     if (bmp.close) bmp.close();
     var blob = await new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); });
-    var img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+    var img = await out.embedJpg(new Uint8Array(await readBuf(blob)));
     var pw, ph, dw, dh, dx, dy;
     if (a4) {
       var landscape = c.width > c.height; pw = landscape ? 841.89 : 595.28; ph = landscape ? 595.28 : 841.89;
