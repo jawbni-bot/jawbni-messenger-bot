@@ -209,46 +209,58 @@ async function getCustomCode() {
   return customCache;
 }
 
-// ===== كتالوج الأنمي (Jikan: معلومات فقط، بلا أي ستريم) =====
-const JIKAN = 'https://api.jikan.moe/v4';
-const jikanCache = new Map();
-async function jikanGet(path) {
-  const r = await fetch(JIKAN + path, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error('jikan ' + r.status);
+// ===== كتالوج الأنمي (Kitsu: معلومات فقط، بلا أي ستريم) =====
+const KITSU_API = 'https://kitsu.io/api/edge';
+const kCache = new Map();
+async function kitsuGet(path) {
+  const r = await fetch(KITSU_API + path, {
+    headers: { accept: 'application/vnd.api+json' },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!r.ok) throw new Error('kitsu ' + r.status);
   return r.json();
+}
+function kitsuItem(a) {
+  const t = a.attributes || {};
+  const titles = t.titles || {};
+  const poster = (t.posterImage && (t.posterImage.medium || t.posterImage.small || t.posterImage.original)) || '';
+  return {
+    id: a.id,
+    title: t.canonicalTitle || titles.en || titles.en_jp || titles.ja_jp || '',
+    poster,
+    score: t.averageRating ? (Number(t.averageRating) / 10).toFixed(1) : null,
+    episodes: t.episodeCount || null,
+    year: t.startDate ? String(t.startDate).slice(0, 4) : null,
+    type: t.subtype || '',
+  };
 }
 async function getCatalog(q) {
   const key = String(q || '').trim().slice(0, 60);
   const ck = 'c:' + (key || 'top');
-  const c = jikanCache.get(ck);
+  const c = kCache.get(ck);
   if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
   const path = key
-    ? '/anime?q=' + encodeURIComponent(key) + '&limit=12&order_by=score&sort=desc&sfw'
-    : '/top/anime?limit=12&sfw';
-  const j = await jikanGet(path);
-  const items = (j.data || []).map((a) => ({
-    id: a.mal_id,
-    title: a.title_english || a.title || '',
-    poster: (a.images && a.images.jpg && (a.images.jpg.large_image_url || a.images.jpg.image_url)) || '',
-    score: a.score || null,
-    episodes: a.episodes || null,
-    year: a.year || null,
-    type: a.type || '',
-  })).filter((x) => x.id && x.title);
+    ? '/anime?filter[text]=' + encodeURIComponent(key) + '&page[limit]=12'
+    : '/trending/anime?page[limit]=12';
+  const j = await kitsuGet(path);
+  const items = (j.data || []).map(kitsuItem).filter((x) => x.id && x.title);
   const data = { q: key, items };
-  jikanCache.set(ck, { at: Date.now(), data });
+  kCache.set(ck, { at: Date.now(), data });
   return data;
 }
 async function getEpisodes(id) {
-  const key = String(id || '').replace(/[^0-9]/g, '').slice(0, 10);
+  const key = String(id || '').replace(/[^0-9]/g, '').slice(0, 12);
   if (!key) throw new Error('bad id');
   const ck = 'e:' + key;
-  const c = jikanCache.get(ck);
+  const c = kCache.get(ck);
   if (c && Date.now() - c.at < 30 * 60 * 1000) return c.data;
-  const j = await jikanGet('/anime/' + key + '/episodes');
-  const eps = (j.data || []).map((e, i) => ({ n: i + 1, title: e.title || '' })).slice(0, 60);
+  const j = await kitsuGet('/anime/' + key + '/episodes?page[limit]=60&sort=number');
+  const eps = (j.data || []).map((e, i) => {
+    const at = e.attributes || {};
+    return { n: at.number || (i + 1), title: at.canonicalTitle || '' };
+  }).filter((x) => x.n).slice(0, 60);
   const data = { id: key, eps };
-  jikanCache.set(ck, { at: Date.now(), data });
+  kCache.set(ck, { at: Date.now(), data });
   return data;
 }
 
