@@ -394,10 +394,12 @@
     return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const r = toJpeg(im, im.naturalWidth, im.naturalHeight); URL.revokeObjectURL(u); res(r); }; im.onerror = () => rej(new Error('img')); im.src = u; });
   }
   function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('script')); document.head.appendChild(s); }); }
+  // iOS 12 ما عندوش Blob.arrayBuffer، كنقرو بFileReader
+  function readBuf(f) { return new Promise((res, rej) => { try { if (f && f.arrayBuffer) { f.arrayBuffer().then(res, rej); return; } const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error || new Error('read')); fr.readAsArrayBuffer(f); } catch (e) { rej(e); } }); }
   async function pdfPages(file) {
     if (!window.pdfjsLib) await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-    const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pdf = await window.pdfjsLib.getDocument({ data: await readBuf(file) }).promise;
     const out = [];
     for (let n = 1; n <= Math.min(pdf.numPages, 3); n++) {
       const pg = await pdf.getPage(n), vp0 = pg.getViewport({ scale: 1 }), sc = 1400 / Math.max(vp0.width, vp0.height), vp = pg.getViewport({ scale: sc });
