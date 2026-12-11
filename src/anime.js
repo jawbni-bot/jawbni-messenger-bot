@@ -209,4 +209,47 @@ async function getCustomCode() {
   return customCache;
 }
 
-module.exports = { refresh, publicNews, ensureSummaries, publicTitles, PLATFORMS, FEED_URL, getCustomCode };
+// ===== كتالوج الأنمي (Jikan: معلومات فقط، بلا أي ستريم) =====
+const JIKAN = 'https://api.jikan.moe/v4';
+const jikanCache = new Map();
+async function jikanGet(path) {
+  const r = await fetch(JIKAN + path, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error('jikan ' + r.status);
+  return r.json();
+}
+async function getCatalog(q) {
+  const key = String(q || '').trim().slice(0, 60);
+  const ck = 'c:' + (key || 'top');
+  const c = jikanCache.get(ck);
+  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.data;
+  const path = key
+    ? '/anime?q=' + encodeURIComponent(key) + '&limit=12&order_by=score&sort=desc&sfw'
+    : '/top/anime?limit=12&sfw';
+  const j = await jikanGet(path);
+  const items = (j.data || []).map((a) => ({
+    id: a.mal_id,
+    title: a.title_english || a.title || '',
+    poster: (a.images && a.images.jpg && (a.images.jpg.large_image_url || a.images.jpg.image_url)) || '',
+    score: a.score || null,
+    episodes: a.episodes || null,
+    year: a.year || null,
+    type: a.type || '',
+  })).filter((x) => x.id && x.title);
+  const data = { q: key, items };
+  jikanCache.set(ck, { at: Date.now(), data });
+  return data;
+}
+async function getEpisodes(id) {
+  const key = String(id || '').replace(/[^0-9]/g, '').slice(0, 10);
+  if (!key) throw new Error('bad id');
+  const ck = 'e:' + key;
+  const c = jikanCache.get(ck);
+  if (c && Date.now() - c.at < 30 * 60 * 1000) return c.data;
+  const j = await jikanGet('/anime/' + key + '/episodes');
+  const eps = (j.data || []).map((e, i) => ({ n: i + 1, title: e.title || '' })).slice(0, 60);
+  const data = { id: key, eps };
+  jikanCache.set(ck, { at: Date.now(), data });
+  return data;
+}
+
+module.exports = { refresh, publicNews, ensureSummaries, publicTitles, PLATFORMS, FEED_URL, getCustomCode, getCatalog, getEpisodes };
